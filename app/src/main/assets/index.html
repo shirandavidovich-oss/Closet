@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="14">
+<meta name="closet-version" content="15">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -145,6 +145,14 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.acts .btn{flex:1}
 #toast{position:fixed;bottom:96px;inset-inline:16px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;text-align:center;z-index:10;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.on{opacity:1}
+#openroom{width:100%;margin:-4px 0 14px;background:var(--plum);color:var(--bg);box-shadow:none}
+.zones path,.zones ellipse,.zones rect{fill:transparent;cursor:pointer}
+.zones .flash{animation:zflash .7s ease-out}
+@keyframes zflash{0%{fill:rgb(226 81 59/.35)}100%{fill:transparent}}
+.zbar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:36px}
+.zbar strong{font-size:15px}
+.zbar .chip{min-height:34px}
+.zempty{color:var(--mute);font-size:14px;padding:14px 4px}
 .card{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 .card .chk{position:absolute;bottom:52px;inset-inline-end:8px;width:30px;height:30px;border-radius:50%;background:rgb(255 255 255/.9);border:2px solid var(--line);display:none;place-items:center;color:#fff;font-weight:700}
 .selmode .card .chk{display:grid}
@@ -250,6 +258,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
       <div class="row" style="grid-template-columns:1fr"><select id="precat" aria-label="סוג הבגדים שמצלמים"></select></div>
     </div>
   </div>
+  <button id="openroom" class="btn"><svg><use href="#i-hanger"/></svg>חדר ההלבשה</button>
   <div id="prog" aria-live="polite"></div>
   <div id="seg" class="seg"></div>
   <button id="washall" class="ghost" hidden>כל הכביסה חזרה לארון ✓</button>
@@ -427,8 +436,9 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 </div></div>
 <div id="tryon" class="sheet" hidden><div>
   <h3 style="font-size:22px">חדר ההלבשה</h3>
-  <p class="tryhint">לחיצה על בגד מלבישה או מורידה אותו. בגד מאותו סוג מחליף את הקודם.</p>
+  <p class="tryhint">לחצי על הדמות: כפות הרגליים — נעליים · הרגליים — מכנסיים וחצאיות · הגוף — חולצות וסוודרים · הידיים — מעילים · הפנים — אקססוריז. לחיצה על בגד מלבישה או מורידה אותו.</p>
   <div class="stage" id="stage"></div>
+  <div class="zbar"><strong id="tro-zt">כל הבגדים</strong><button id="tro-zall" class="chip" hidden>הצגת הכל</button></div>
   <div class="tstrip" id="tro-pick"></div>
   <div class="acts"><button id="tro-clear" class="ghost">רק הלבשה תחתונה</button><button id="tro-close" class="ghost">סגירה</button></div>
 </div></div>
@@ -910,11 +920,30 @@ async function renderFigure(){
    <circle cx="88" cy="59" r="3" fill="#f0a4a0" opacity=".45"/><circle cx="112" cy="59" r="3" fill="#f0a4a0" opacity=".45"/>
    <path d="M100,28 C83,28 79,40 81,54 C89,42 104,37 120,50 C121,37 115,28 100,28 Z" fill="url(#hair)"/>
    ${pair('M82,44 C77,60 79,82 83,96 L88,93 C85,78 85,60 88,48 Z').map(d=>`<path d="${d}" fill="${HAIR}"/>`).join('')}
+   <g class="zones">
+    <rect data-z="bottom" x="50" y="200" width="100" height="218"/>
+    <rect data-z="shoes" x="50" y="418" width="100" height="36"/>
+    <path data-z="top" d="M64,84 L136,84 L138,204 L62,204 Z"/>
+    ${pair('M38,90 L64,90 L64,246 L38,246 Z').map(d=>`<path data-z="coat" d="${d}"/>`).join('')}
+    <ellipse data-z="acc" cx="100" cy="50" rx="26" ry="30"/>
+   </g>
   </g></svg>`;
-  $('#stage').innerHTML=svg;
-  $('#tro-pick').innerHTML=[...avail(),...items.filter(i=>tryIds.includes(i.id)&&stOf(i)!=='closet')].sort((a,b)=>(tryIds.includes(b.id)-tryIds.includes(a.id))).map(i=>`<button class="tthumb" data-t="${esc(i.id)}" aria-pressed="${tryIds.includes(i.id)}"><img src="${esc(src(i))}" alt=""><span>${esc(i.name)}</span></button>`).join('');
+  $('#stage').innerHTML=svg;renderPick();}
+const ZONES={shoes:['נעליים',['shoes']],bottom:['מכנסיים, חצאיות ושמלות',['bottom','dress']],top:['חולצות, סוודרים ושמלות',['top','layer','dress']],coat:['מעילים וז׳קטים',['coat']],acc:['אקססוריז ותיקים',['scarf','bag']]};
+let tryZone='';
+function renderPick(){
+  const pool=[...avail(),...items.filter(i=>tryIds.includes(i.id)&&stOf(i)!=='closet')];
+  const shown=tryZone?pool.filter(i=>ZONES[tryZone][1].includes(kindOf(i).slot)):pool;
+  $('#tro-zt').textContent=tryZone?ZONES[tryZone][0]:'כל הבגדים';$('#tro-zall').hidden=!tryZone;
+  $('#tro-pick').innerHTML=shown.length?shown.sort((a,b)=>(tryIds.includes(b.id)-tryIds.includes(a.id))).map(i=>`<button class="tthumb" data-t="${esc(i.id)}" aria-pressed="${tryIds.includes(i.id)}"><img src="${esc(src(i))}" alt=""><span>${esc(i.name)}</span></button>`).join(''):`<div class="zempty">${tryZone?`עוד אין ${esc(ZONES[tryZone][0])} בארון.`:'הארון ריק — צלמי כמה בגדים קודם.'}</div>`;
+  $('#tro-pick').scrollLeft=0;
 }
-function openTry(ids){tryIds=[];ids.forEach(addTry);$('#tryon').hidden=false;$('#tryon>div').scrollTop=0;renderFigure()}
+$('#stage').addEventListener('click',e=>{const z=e.target.closest('[data-z]');if(!z)return;tryZone=z.dataset.z;z.classList.remove('flash');void z.getBBox();z.classList.add('flash');renderPick()});
+$('#tro-zall').onclick=()=>{tryZone='';renderPick()};
+$('#openroom').onclick=()=>openTry([]);
+function __unused(){
+}
+function openTry(ids){tryIds=[];tryZone='';ids.forEach(addTry);$('#tryon').hidden=false;$('#tryon>div').scrollTop=0;renderFigure()}
 $('#tro-pick').onclick=e=>{const b=e.target.closest('[data-t]');if(b){addTry(b.dataset.t);renderFigure()}};
 $('#tro-clear').onclick=()=>{tryIds=[];renderFigure()};
 $('#tro-close').onclick=()=>$('#tryon').hidden=true;
