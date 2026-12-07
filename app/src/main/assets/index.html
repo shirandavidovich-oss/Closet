@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="22">
+<meta name="closet-version" content="23">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -941,6 +941,45 @@ const SHOEP={
  sandals:['M65,429 L85,429 L85,433 L65,433 Z','M66,436 L84,436 L84,439 L66,439 Z','M63,441 L87,441 L87,445 L63,445 Z'],
  slippers:['M62,424 C64,417 84,417 86,424 C90,432 88,442 82,446 L64,446 C56,444 56,430 62,424 Z']};
 const SOLE={sneakers:'M57,440 L87,440 L86,446.5 L58,447.5 Z',boots:'M57,442 L86,442 L85,446 L58,447 Z',ankle:'M57,442 L86,442 L85,446 L58,447 Z',loafers:'M59,441 L86,441 L85,444.5 L60,445 Z',slippers:'M58,442 L87,442 L86,447 L59,447.5 Z'};
+/* ---------- fit a jeans photo onto the figure's legs ----------
+   In the photo: find the waist part (one piece) and, below the crotch, the left and right leg (two pieces), row by row.
+   On the figure: the same for the drawn pants. Then copy the photo row by row, stretching each row so the edges of
+   every leg in the photo land on the edges of the matching leg on the figure. */
+const warps=new Map();
+const FX=50,FY=192,FW=100,FH=244,FS=4;
+function figSpans(cut){const W=FW*FS,H=FH*FS,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');
+  x.setTransform(FS,0,0,FS,-FX*FS,-FY*FS);const [L,R]=pair(CUTP[cut]);x.fillStyle='#f00';x.fill(new Path2D(L));x.fillStyle='#00f';x.fill(new Path2D(R));
+  const d=x.getImageData(0,0,W,H).data,rows=[];
+  for(let y=0;y<H;y++){let l0=-1,l1=-1,r0=-1,r1=-1;for(let xx=0;xx<W;xx++){const q=(y*W+xx)*4;if(d[q+3]<128)continue;if(d[q]>d[q+2]){if(l0<0)l0=xx;l1=xx}else{if(r0<0)r0=xx;r1=xx}}rows.push({l0,l1,r0,r1})}
+  return rows}
+async function warpPants(it){const cut=cutOf(it),key=it.id+'|'+cut;if(warps.has(key))return warps.get(key);let out=null;
+  try{const url=URL.createObjectURL(it.photo);const im=new Image();im.src=url;await im.decode();URL.revokeObjectURL(url);
+    const IW=im.naturalWidth,IH=im.naturalHeight,AW=160,AH=Math.max(60,Math.round(AW*IH/IW)),a=document.createElement('canvas');a.width=AW;a.height=AH;const ax=a.getContext('2d');ax.drawImage(im,0,0,AW,AH);
+    const D=ax.getImageData(0,0,AW,AH).data,at=(x,y)=>(y*AW+x)*4;let br=0,bg=0,bb=0,bn=0;
+    for(let x=0;x<AW;x++)for(const y of[0,AH-1]){const q=at(x,y);br+=D[q];bg+=D[q+1];bb+=D[q+2];bn++}for(let y=0;y<AH;y++)for(const x of[0,AW-1]){const q=at(x,y);br+=D[q];bg+=D[q+1];bb+=D[q+2];bn++}
+    br/=bn;bg/=bn;bb/=bn;const on=(x,y)=>{const q=at(x,y);return Math.abs(D[q]-br)+Math.abs(D[q+1]-bg)+Math.abs(D[q+2]-bb)>60};
+    const runs=[];for(let y=0;y<AH;y++){const rr=[];let s0=-1;for(let x=0;x<=AW;x++){const o=x<AW&&on(x,y);if(o&&s0<0)s0=x;if(!o&&s0>=0){if(x-s0>=AW*.03)rr.push([s0,x-1]);s0=-1}}runs.push(rr)}
+    let top=runs.findIndex(r=>r.length),bot=AH-1;while(bot>0&&!runs[bot].length)bot--;if(top<0||bot-top<AH*.25)throw 0;
+    let crotch=-1;for(let y=top+Math.round((bot-top)*.12);y<bot-3;y++){if(runs[y].length>=2&&runs[y+1].length>=2&&runs[y+2].length>=2){crotch=y;break}}if(crotch<0)throw 0;
+    const legL=[],legR=[],waist=[];let lb=crotch,rb=crotch;
+    for(let y=top;y<=bot;y++){const rr=runs[y];if(!rr.length){waist.push(null);legL.push(null);legR.push(null);continue}
+      waist.push([rr[0][0],rr[rr.length-1][1]]);
+      if(y>=crotch&&rr.length>=2){legL.push(rr[0]);legR.push(rr[rr.length-1]);lb=y;rb=y}
+      else if(y>=crotch){const m=(rr[0][0]+rr[0][1])/2;if(m<AW/2){legL.push(rr[0]);legR.push(null);lb=y}else{legR.push(rr[0]);legL.push(null);rb=y}}
+      else{legL.push(null);legR.push(null)}}
+    const near=(arr,i)=>{for(let d=0;d<arr.length;d++){if(arr[i-d])return arr[i-d];if(arr[i+d])return arr[i+d]}return null};
+    const sx=IW/AW,sy=IH/AH,fr=figSpans(cut),W=FW*FS,H=FH*FS,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingEnabled=true;
+    const fCrotch=(236-FY)*FS;let fBotL=0,fBotR=0;fr.forEach((r,y)=>{if(r.l0>=0)fBotL=y;if(r.r0>=0)fBotR=y});
+    const fTop=fr.findIndex(r=>r.l0>=0||r.r0>=0);
+    const row=(sy0,s0,s1,dy,d0,d1)=>{if(!s0&&s0!==0)return;const w=Math.max(1,(s1-s0+1)*sx);x.drawImage(im,s0*sx,sy0*sy,w,Math.max(1,sy),d0,dy,Math.max(1,d1-d0+1),1)};
+    for(let y=fTop;y<H;y++){const f=fr[y];
+      if(y<fCrotch){const t=(y-fTop)/Math.max(1,fCrotch-fTop),py=Math.round(top+t*(crotch-top)),sp=near(waist,py-top);if(!sp)continue;
+        const d0=Math.min(...[f.l0,f.r0].filter(v=>v>=0)),d1=Math.max(f.l1,f.r1);row(py,sp[0],sp[1],y,d0,d1);continue}
+      if(f.l0>=0){const t=(y-fCrotch)/Math.max(1,fBotL-fCrotch),py=Math.round(crotch+t*(lb-crotch)),sp=near(legL,py-top);if(sp)row(py,sp[0],sp[1],y,f.l0,f.l1)}
+      if(f.r0>=0){const t=(y-fCrotch)/Math.max(1,fBotR-fCrotch),py=Math.round(crotch+t*(rb-crotch)),sp=near(legR,py-top);if(sp)row(py,sp[0],sp[1],y,f.r0,f.r1)}}
+    out=await new Promise(res=>c.toBlob(b=>res(b?URL.createObjectURL(b):null),'image/png'));
+  }catch(e){out=null}
+  warps.set(key,out);return out}
 const CUTP={
  skinny:'M67,196 L100,196 L100,236 C96,290 90,330 87,380 C85,400 84,415 84,431 L66,431 C65,410 67,380 68,340 C68,300 62,250 67,196 Z',
  straight:'M66,196 L100,196 L100,236 C96,290 92,340 89,431 L63,431 C63,380 65,330 65,300 C64,260 62,230 66,196 Z',
@@ -972,20 +1011,22 @@ async function renderFigure(){const seq=++figSeq;
   const pos=x=>{const sl=kindOf(x).slot;return sl==='shoes'&&pantsOver?-1:ORDER.indexOf(sl)};
   const its=sel0.sort((a,b)=>pos(a)-pos(b));
   const cols=await Promise.all(its.map(domColor));
+  const wp=await Promise.all(its.map(it=>kindOf(it).shape==='pants'?warpPants(it):null));
   let defs='<filter id="nowhite" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -1.25 -1.25 -1.25 0 3.45"/></filter><linearGradient id="shade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>'
     +'<linearGradient id="skin" x1="0" x2="1"><stop offset="0" stop-color="'+SKIN2+'"/><stop offset=".45" stop-color="'+SKIN+'"/><stop offset="1" stop-color="'+SKIN2+'"/></linearGradient>'
     +'<linearGradient id="hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+HAIR+'"/><stop offset="1" stop-color="'+HAIR2+'"/></linearGradient>';
   let gar='',post='';
   const BB={pants:[50,194,100,242],skirt:[56,192,88,106],dress:[48,84,104,248]};
   its.forEach((it,n)=>{const k=kindOf(it),bb=BB[k.shape];
-    if(bb){const b=boxes.get(it.id)||{x0:0,y0:0,x1:1,y1:1},[X,Y,W,H]=bb,iw=W/(b.x1-b.x0),ih=H/(b.y1-b.y0);
+    if(wp[n]){defs+=`<pattern id="pt${n}" patternUnits="userSpaceOnUse" x="${FX}" y="${FY}" width="${FW}" height="${FH}"><image href="${wp[n]}" x="0" y="0" width="${FW}" height="${FH}" preserveAspectRatio="none"/></pattern>`}
+    else if(bb){const b=boxes.get(it.id)||{x0:0,y0:0,x1:1,y1:1},[X,Y,W,H]=bb,iw=W/(b.x1-b.x0),ih=H/(b.y1-b.y0);
       defs+=`<pattern id="pt${n}" patternUnits="userSpaceOnUse" x="${X}" y="${Y}" width="${W}" height="${H}"><image href="${esc(src(it))}" x="${(-b.x0*iw).toFixed(1)}" y="${(-b.y0*ih).toFixed(1)}" width="${iw.toFixed(1)}" height="${ih.toFixed(1)}" preserveAspectRatio="none" filter="url(#nowhite)"/></pattern>`}
     else if(k.slot==='shoes'){const b=boxes.get(it.id)||{x0:0,y0:0,x1:1,y1:1},mid=(b.x0+b.x1)/2,cw=mid-b.x0,ch=b.y1-b.y0,fh=['boots','ankle'].includes(shoeOf(it))?ch:ch*.62;
       // shoes are photographed from above, toe at the top: seen from the front the toe is nearest (bottom) and sides swap, so each half is turned 180°.
       // the viewer's left foot is her right foot, so it takes the right half of the photo (the right shoe).
       [['a',mid],['b',b.x0]].forEach(([h,x0])=>defs+=`<pattern id="pt${n}${h}" patternContentUnits="objectBoundingBox" width="1" height="1"><g transform="translate(1,1) scale(-1,-1)"><image href="${esc(src(it))}" x="${(-x0/cw).toFixed(3)}" y="${(-b.y0/fh).toFixed(3)}" width="${(1/cw).toFixed(3)}" height="${(1/fh).toFixed(3)}" preserveAspectRatio="none" filter="url(#nowhite)"/></g></pattern>`)}
     else defs+=`<pattern id="pt${n}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${esc(src(it))}" x="-.45" y="-.45" width="1.9" height="1.9" preserveAspectRatio="xMidYMid slice" filter="url(#nowhite)"/></pattern>`;
-    const piece=`<g class="gar" style="animation-delay:${.08+n*.12}s">`+garPaths(it,k).map((d,q)=>`<path d="${d}" fill="${cols[n]}"/><path d="${d}" fill="url(#pt${n}${k.slot==='shoes'?(q%2?'b':'a'):''})" opacity=".82"/><path d="${d}" fill="url(#shade)" stroke="rgb(0 0 0/.22)" stroke-width=".9"/>`).join('')+(k.slot==='shoes'&&SOLE[shoeOf(it)]?pair(SOLE[shoeOf(it)]).map(d=>`<path d="${d}" fill="#f3efe9" stroke="rgb(0 0 0/.2)" stroke-width=".6"/>`).join(''):'')+(EXTRA[k.shape]||'')+(ACCX[k.shape]||'')+'</g>';if(POST.includes(k.slot))post+=piece;else gar+=piece});
+    const piece=`<g class="gar" style="animation-delay:${.08+n*.12}s">`+garPaths(it,k).map((d,q)=>`<path d="${d}" fill="${cols[n]}"/><path d="${d}" fill="url(#pt${n}${k.slot==='shoes'?(q%2?'b':'a'):''})" opacity="${wp[n]?1:.82}"/><path d="${d}" fill="url(#shade)" stroke="rgb(0 0 0/.22)" stroke-width=".9"/>`).join('')+(EXTRA[k.shape]||'')+(ACCX[k.shape]||'')+'</g>';if(POST.includes(k.slot))post+=piece;else gar+=piece});
   const leg='M68,206 C64,260 69,300 69,340 C69,380 68,410 68,430 L82,430 C83,400 87,362 89,332 C93,292 100,252 100,224 Z';
   const arm='M62,94 C54,100 52,120 52,140 C50,165 46,190 46,222 L56,224 C58,192 62,166 64,142 C66,124 68,110 70,104 Z';
   const torso='M93,82 L107,82 C112,88 130,86 138,94 C142,100 136,112 134,120 C132,138 116,150 116,162 C116,180 132,190 132,212 L68,212 C68,190 84,180 84,162 C84,150 68,138 66,120 C64,112 58,100 62,94 C70,86 88,88 93,82 Z';
@@ -1055,7 +1096,7 @@ $('#tro-clear').onclick=()=>{tryIds=[];renderFigure()};
 $('#tro-close').onclick=()=>$('#tryon').hidden=true;
 $('#tryon').onclick=e=>{if(e.target.id==='tryon')$('#tryon').hidden=true};
 function renderPairBtn(){const b=$('#sh-pair');const sh=cur&&kindOf({...cur,category:$('#sh-cat').value}).slot==='shoes';b.hidden=!sh;if(sh)b.textContent=cur.photoSingle?'חזרה לנעל אחת':'השלמת זוג במראה'}
-function dropCache(id){const u=urls.get(id);if(u){URL.revokeObjectURL(u);urls.delete(id)}colors.delete(id);boxes.delete(id)}
+function dropCache(id){const u=urls.get(id);if(u){URL.revokeObjectURL(u);urls.delete(id)}colors.delete(id);boxes.delete(id);for(const k of[...warps.keys()])if(k.startsWith(id+'|')){const w=warps.get(k);if(w)URL.revokeObjectURL(w);warps.delete(k)}}
 $('#sh-pair').onclick=async()=>{await saveIfChanged();let n;
   if(cur.photoSingle)n={...cur,photo:cur.photoSingle,photoSingle:null,pairOff:true};else{try{n={...cur,photo:await mirrorPair(cur.photo),photoSingle:cur.photo,pairOff:false}}catch(e){toast('לא הצלחתי ליצור את הזוג');return}}
   await put('items',n);dropCache(n.id);await reload();openSheet(n.id)};
