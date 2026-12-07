@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="15">
+<meta name="closet-version" content="16">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -381,8 +381,8 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
   <div id="sh-shoe" class="chips"></div></div>
   <div id="sh-cutbox"><label class="f">גזרת המכנס</label>
   <div id="sh-cut" class="chips"></div></div>
-  <label class="f">שרוולים</label>
-  <div id="sh-sleeve" class="chips"></div>
+  <div id="sh-sleevebox"><label class="f">שרוולים <span id="sh-sleevesrc" class="mute" style="font-weight:400;font-size:13px"></span></label>
+  <div id="sh-sleeve" class="chips"></div></div>
   <label class="f">איך הוא יושב עליי</label>
   <div id="sh-fit" class="chips"></div>
   <label class="f">מצב</label>
@@ -682,7 +682,8 @@ async function addItem(file){
   const pre=pref('precat');
   let t={name:pre||'פריט חדש',category:pre||'לא ממוין',colors:[],style:[],warmth:guessWarm(pre),formality:2,notes:''};
   if(autoOn()){try{const a=await tag(photo);t={...a,category:pre||a.category}}catch(e){tagErr=e}}
-  await put('items',{id:newId('i'),photo,...t,place:pref('place'),created:Date.now()});
+  const it0={...t,photo};const sa=SLEEVED.includes(kindOf(it0).shape)?await detectSleeve(photo):'';
+  await put('items',{id:newId('i'),photo,...t,sleeveAuto:sa,place:pref('place'),created:Date.now()});
 }
 async function addFiles(files){
   if(!files.length)return;let bad=0;tagErr=null;const verb=autoOn()?'מוסיפה ומתייגת':'מוסיפה';
@@ -704,7 +705,8 @@ function openSheet(id){
   shStatus=stOf(cur);renderShStatus();$('#sh-lendto').value=cur.lentTo||'';$('#sh-lenddate').value=cur.lentAt?ymd(new Date(cur.lentAt)):ymd(new Date());
   $('#sh-brand').value=cur.brand||'';renderBrands();
   $('#sh-size').value=cur.size||'';$('#sh-size2').value=cur.size2||'';shFit=cur.fit||'';shSleeve=cur.sleeve||'';renderSleeve();shCut=cur.cut||'';renderCut();shShoe=cur.shoe||'';renderShoe();shLove=+cur.love||0;renderFit();renderLove();renderWear();
-  const d=$('#sh-del');d.textContent='מחיקה';d.dataset.arm='';$('#sheet').hidden=false;shSnap=JSON.stringify(formItem());$('#sheet>div').scrollTop=0;
+  const d=$('#sh-del');d.textContent='מחיקה';d.dataset.arm='';$('#sheet').hidden=false;shSnap=JSON.stringify(formItem());
+  if(!cur.sleeveAuto&&SLEEVED.includes(kindOf(cur).shape)){const id=cur.id;ensureSleeve(cur).then(n=>{if(cur&&cur.id===id){cur={...cur,sleeveAuto:n.sleeveAuto};shSnap=JSON.stringify(formItem());renderSleeve()}})}$('#sheet>div').scrollTop=0;
 }
 function renderShStatus(){$('#sh-status').innerHTML=Object.keys(ST).map(k=>`<button type="button" class="chip" data-st="${k}" aria-pressed="${k===shStatus}">${ST[k]}</button>`).join('');$('#sh-lend').hidden=shStatus!=='lent'}
 $('#sh-status').onclick=e=>{const b=e.target.closest('[data-st]');if(b){shStatus=b.dataset.st;renderShStatus();if(shStatus==='lent')$('#sh-lendto').focus()}};
@@ -737,7 +739,8 @@ function shoeOf(i){if(SHOES[i.shoe])return i.shoe;const t=(i.category||'')+' '+(
 function renderShoe(){const show=cur&&kindOf(cur).slot==='shoes';$('#sh-shoebox').hidden=!show;if(!show)return;const auto=shoeOf({...cur,shoe:''});
   $('#sh-shoe').innerHTML=Object.keys(SHOES).map(k=>`<button type="button" class="chip" data-shoe="${k}" aria-pressed="${k===(shShoe||auto)}">${SHOES[k]}</button>`).join('')}
 $('#sh-shoe').onclick=e=>{const b=e.target.closest('[data-shoe]');if(b){shShoe=b.dataset.shoe;renderShoe()}};
-$('#sh-cat').addEventListener('change',()=>{if(cur)renderShoe()});
+$('#sh-cat').addEventListener('change',async()=>{if(!cur)return;renderShoe();const c={...cur,category:$('#sh-cat').value};if(!c.sleeveAuto&&SLEEVED.includes(kindOf(c).shape)){const sa=await detectSleeve(c.photo);cur={...cur,sleeveAuto:sa}}renderSleeveFor($('#sh-cat').value)});
+function renderSleeveFor(cat){const keep=cur;cur={...cur,category:cat};renderSleeve();cur=keep}
 const CUTS={skinny:'סקיני',straight:'ישר',flare:'מתרחב למטה',bootcut:'בוטקאט',wide:'רחב',mom:'מום / רפוי',cropped:'קרופ',shorts:'שורט'};let shCut='';
 function cutOf(i){if(CUTS[i.cut])return i.cut;const t=(i.category||'')+' '+(i.name||'')+' '+(i.notes||'');
   if(/שורט|ברמודה|short/i.test(t))return'shorts';if(/סקיני|טייץ|skinny|לגינס/i.test(t))return'skinny';if(/מתרחב|פלייר|flare|התרחבות|פעמון/i.test(t))return'flare';
@@ -748,7 +751,9 @@ function renderCut(){const show=cur&&kindOf(cur).shape==='pants';$('#sh-cutbox')
 $('#sh-cut').onclick=e=>{const b=e.target.closest('[data-cut]');if(b){shCut=b.dataset.cut;renderCut()}};
 $('#sh-cat').addEventListener('change',()=>{if(cur){renderCut()}});
 const SLV={none:'בלי שרוולים',short:'קצר',three:'3/4',long:'ארוך'};let shSleeve='';
-function renderSleeve(){const auto=cur?sleeveOf({...cur,sleeve:''}):'';$('#sh-sleeve').innerHTML=Object.keys(SLV).map(k=>`<button type="button" class="chip" data-sl="${k}" aria-pressed="${k===(shSleeve||auto)}">${SLV[k]}</button>`).join('')}
+function renderSleeve(){const show=cur&&SLEEVED.includes(kindOf(cur).shape);$('#sh-sleevebox').hidden=!show;if(!show)return;const auto=sleeveOf({...cur,sleeve:''});
+  $('#sh-sleevesrc').textContent=shSleeve?'· נבחר ידנית':sleeveText(cur)?'· לפי השם':SLV[cur.sleeveAuto]?'· זוהה מהתמונה':'· ניחוש לפי הסוג';
+  $('#sh-sleeve').innerHTML=Object.keys(SLV).map(k=>`<button type="button" class="chip" data-sl="${k}" aria-pressed="${k===(shSleeve||auto)}">${SLV[k]}</button>`).join('')}
 $('#sh-sleeve').onclick=e=>{const b=e.target.closest('[data-sl]');if(b){shSleeve=b.dataset.sl;renderSleeve()}};
 const FITS=['בול','קצת גדול','גדול עליי','קצת קטן','קטן עליי','אוברסייז בכוונה'];
 let shFit='',shLove=0;
@@ -835,16 +840,38 @@ function kindOf(i){const t=(i.category||'')+' '+(i.name||'');
 const SLEEVE={short:'M64,94 C56,98 52,110 50,126 L62,130 C64,120 66,110 68,104 Z',
  three:'M64,94 C55,100 51,125 49,150 C48,165 47,175 47,184 L60,186 C60,172 61,160 62,148 C64,130 66,115 68,104 Z',
  long:'M64,94 C54,100 50,130 48,160 C46,185 44,205 44,222 L58,224 C58,200 60,180 62,160 C64,140 66,120 68,104 Z'};
-function sleeveOf(i){if(SLV[i.sleeve])return i.sleeve;const t=(i.category||'')+' '+(i.name||'')+' '+(i.notes||'');
-  if(/בלי שרוול|גופי|סטרפלס|כתפיות|סלבלס/.test(t))return'none';
-  if(/3\/4|שלושת רבעי/.test(t))return'three';
-  if(/שרוול ארוך|ארוכ|גולף|סוודר|סווטשירט|קפוצ|מכופתר|קרדיגן|מעיל|ז׳קט/.test(t))return'long';
-  if(/שרוול קצר|קצר|טי שירט|טישירט|T-?shirt/i.test(t))return'short';
-  return /שמל/.test(t)?'none':'short'}
+function sleeveText(i){const t=(i.category||'')+' '+(i.name||'')+' '+(i.notes||'');
+  if(/בלי שרוול|גופי|סטרפלס|כתפיות|סלבלס/.test(t))return'none';if(/3\/4|שלושת רבעי/.test(t))return'three';
+  if(/שרוול ארוך|גולף/.test(t))return'long';if(/שרוול קצר|טי שירט|טישירט|T-?shirt/i.test(t))return'short';return''}
+function sleeveDefault(i){const t=(i.category||'')+' '+(i.name||'');return/סוודר|סווטשירט|קפוצ|מכופתר|קרדיגן|מעיל|ז׳קט/.test(t)?'long':/שמל/.test(t)?'none':'short'}
+function sleeveOf(i){return SLV[i.sleeve]?i.sleeve:sleeveText(i)||(SLV[i.sleeveAuto]?i.sleeveAuto:'')||sleeveDefault(i)}
+const SLEEVED=['top','shirt','sweater','chunky','dress'];
+/* sleeve length from the photo: how far the sleeves reach compared with the body */
+async function detectSleeve(blob){try{
+  const url=URL.createObjectURL(blob);const im=new Image();im.src=url;await im.decode();URL.revokeObjectURL(url);
+  const W=90,H=Math.max(30,Math.round(90*im.naturalHeight/im.naturalWidth));const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.drawImage(im,0,0,W,H);
+  const d=x.getImageData(0,0,W,H).data;let br=0,bg=0,bb=0,bn=0;
+  const at=(xx,yy)=>(yy*W+xx)*4;for(let xx=0;xx<W;xx++)for(const yy of[0,1,H-2,H-1]){const q=at(xx,yy);br+=d[q];bg+=d[q+1];bb+=d[q+2];bn++}
+  for(let yy=0;yy<H;yy++)for(const xx of[0,1,W-2,W-1]){const q=at(xx,yy);br+=d[q];bg+=d[q+1];bb+=d[q+2];bn++}
+  br/=bn;bg/=bn;bb/=bn;const M=new Uint8Array(W*H);let on=0;
+  for(let yy=0;yy<H;yy++)for(let xx=0;xx<W;xx++){const q=at(xx,yy);if(Math.abs(d[q]-br)+Math.abs(d[q+1]-bg)+Math.abs(d[q+2]-bb)>70){M[yy*W+xx]=1;on++}}
+  const cover=on/(W*H);if(cover<.04||cover>.85)return'x';
+  const rowOn=y=>{for(let xx=0;xx<W;xx++)if(M[y*W+xx])return true;return false};
+  let top=0;while(top<H&&!rowOn(top))top++;let bot=H-1;while(bot>top&&!rowOn(bot))bot--;const h=bot-top+1;if(h<12)return'x';
+  // body = the segment around the middle, measured near the hem
+  const Ls=[],Rs=[];for(let y=top+Math.round(h*.72);y<=top+Math.round(h*.92);y++){let cx=-1,best=1e9;for(let xx=0;xx<W;xx++)if(M[y*W+xx]&&Math.abs(xx-W/2)<best){best=Math.abs(xx-W/2);cx=xx}
+    if(cx<0)continue;let L=cx,R=cx;while(L>0&&M[y*W+L-1])L--;while(R<W-1&&M[y*W+R+1])R++;Ls.push(L);Rs.push(R)}
+  if(!Ls.length)return'x';Ls.sort((a,b)=>a-b);Rs.sort((a,b)=>a-b);const bL=Ls[Ls.length>>1],bR=Rs[Rs.length>>1],mg=Math.max(2,Math.round(W*.03));
+  let reach=0,cnt=0;for(let yy=top;yy<=bot;yy++)for(let xx=0;xx<W;xx++){if(!M[yy*W+xx])continue;
+    if(xx<bL-mg){cnt++;reach=Math.max(reach,Math.hypot(xx-bL,yy-top))}else if(xx>bR+mg){cnt++;reach=Math.max(reach,Math.hypot(xx-bR,yy-top))}}
+  const sl=reach/h;if(cnt<W*H*.004||sl<.12)return'none';return sl>=.68?'long':sl>=.45?'three':'short';
+}catch(e){return'x'}}
+async function ensureSleeve(i){if(i.sleeveAuto||!SLEEVED.includes(kindOf(i).shape)||!i.photo)return i;const sa=await detectSleeve(i.photo);const n={...i,sleeveAuto:sa};try{await put('items',n)}catch(e){}const k=items.findIndex(x=>x.id===i.id);if(k>=0)items[k]=n;return n}
 function garPaths(i,k){const base=SH[k.shape];
   if(k.shape==='pants')return pair(CUTP[cutOf(i)]);
   if(k.slot==='shoes')return SHOEP[shoeOf(i)].flatMap(pair);
   if(k.shape==='top'||k.shape==='shirt'||k.shape==='dress'){const sl=sleeveOf(i);return[base[0],...(sl==='none'?[]:pair(SLEEVE[sl]))]}
+  if((k.shape==='sweater'||k.shape==='chunky')&&sleeveOf(i)!=='long'){const sl=sleeveOf(i);return[base[0],...(sl==='none'?[]:pair(SLEEVE[sl]))]}
   return base}
 const SHOEP={
  sneakers:['M63,418 L84,418 C87,428 88,438 83,444 L61,446 C56,442 57,428 63,418 Z'],
@@ -881,7 +908,7 @@ function addTry(id){const it=items.find(x=>x.id===id);if(!it)return;if(tryIds.in
   const k=kindOf(it).slot;tryIds=tryIds.filter(x=>{const o=items.find(y=>y.id===x);if(!o)return false;const s2=kindOf(o).slot;
     return s2!==k&&!(k==='dress'&&(s2==='top'||s2==='bottom'))&&!((k==='top'||k==='bottom')&&s2==='dress')});tryIds.push(id)}
 async function renderFigure(){
-  const sel0=tryIds.map(id=>items.find(x=>x.id===id)).filter(Boolean);
+  const sel0=await Promise.all(tryIds.map(id=>items.find(x=>x.id===id)).filter(Boolean).map(ensureSleeve));
   const pantsOver=sel0.some(x=>kindOf(x).shape==='pants'&&!['skinny','cropped','shorts'].includes(cutOf(x)));
   const pos=x=>{const sl=kindOf(x).slot;return sl==='shoes'&&pantsOver?-1:ORDER.indexOf(sl)};
   const its=sel0.sort((a,b)=>pos(a)-pos(b));
