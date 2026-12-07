@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="12">
+<meta name="closet-version" content="13">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -524,7 +524,7 @@ function applyWeather(){
 function show(v){view=v;document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));if(v==='set'){$('#key').value=pref('key');$('#city').value=pref('city');$('#autotag').checked=pref('autotag')!=='off';$('#setmsg').textContent='';renderTypes()}scrollTo(0,0)}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('#gear').onclick=()=>show('set');$('#closeset').onclick=()=>show('closet');
-window.goBack=()=>{if(!$('#bulk').hidden){$('#bulk').hidden=true;return true}if(selMode){exitSel();return true}if(!$('#tryon').hidden){$('#tryon').hidden=true;return true}if(!$('#viewer').hidden){closeViewer();return true}if(!$('#mapsheet').hidden){$('#mapsheet').hidden=true;return true}if(!$('#sheet').hidden){$('#sheet').hidden=true;return true}if(view!=='closet'){show('closet');return true}return false};
+window.goBack=()=>{if(!$('#bulk').hidden){$('#bulk').hidden=true;return true}if(selMode){exitSel();return true}if(!$('#tryon').hidden){$('#tryon').hidden=true;return true}if(!$('#viewer').hidden){closeViewer();return true}if(!$('#mapsheet').hidden){$('#mapsheet').hidden=true;return true}if(!$('#sheet').hidden){closeSheet();return true}if(view!=='closet'){show('closet');return true}return false};
 
 function chips(el,list){el.innerHTML=list.map(x=>`<button type="button" class="chip" aria-pressed="false">${esc(x)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const on=b.getAttribute('aria-pressed')==='true';if(el.dataset.single)el.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',on?'false':'true')}}
 const picked=el=>[...el.querySelectorAll('.chip[aria-pressed=true]')].map(b=>b.textContent);
@@ -690,13 +690,19 @@ function openSheet(id){
   shStatus=stOf(cur);renderShStatus();$('#sh-lendto').value=cur.lentTo||'';$('#sh-lenddate').value=cur.lentAt?ymd(new Date(cur.lentAt)):ymd(new Date());
   $('#sh-brand').value=cur.brand||'';renderBrands();
   $('#sh-size').value=cur.size||'';$('#sh-size2').value=cur.size2||'';shFit=cur.fit||'';shSleeve=cur.sleeve||'';renderSleeve();shCut=cur.cut||'';renderCut();shLove=+cur.love||0;renderFit();renderLove();renderWear();
-  const d=$('#sh-del');d.textContent='מחיקה';d.dataset.arm='';$('#sheet').hidden=false;$('#sheet>div').scrollTop=0;
+  const d=$('#sh-del');d.textContent='מחיקה';d.dataset.arm='';$('#sheet').hidden=false;shSnap=JSON.stringify(formItem());$('#sheet>div').scrollTop=0;
 }
 function renderShStatus(){$('#sh-status').innerHTML=Object.keys(ST).map(k=>`<button type="button" class="chip" data-st="${k}" aria-pressed="${k===shStatus}">${ST[k]}</button>`).join('');$('#sh-lend').hidden=shStatus!=='lent'}
 $('#sh-status').onclick=e=>{const b=e.target.closest('[data-st]');if(b){shStatus=b.dataset.st;renderShStatus();if(shStatus==='lent')$('#sh-lendto').focus()}};
-$('#sh-close').onclick=()=>$('#sheet').hidden=true;
-$('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').hidden=true};
-$('#sh-save').onclick=async()=>{try{await put('items',{...cur,name:$('#sh-name').value.trim().slice(0,60),category:$('#sh-cat').value,place:shPlace,colors:list($('#sh-colors').value),style:list($('#sh-style').value),warmth:num($('#sh-warm').value),formality:num($('#sh-form').value),notes:$('#sh-notes').value.trim().slice(0,200),status:shStatus,sleeve:shSleeve,cut:shCut,brand:$('#sh-brand').value.trim().slice(0,40),size:$('#sh-size').value.trim().slice(0,12),size2:$('#sh-size2').value.trim().slice(0,12),fit:shFit,love:shLove,lentTo:shStatus==='lent'?$('#sh-lendto').value.trim().slice(0,40):'',lentAt:shStatus==='lent'?(new Date(($('#sh-lenddate').value||ymd(new Date()))+'T12:00').getTime()):0});$('#sheet').hidden=true;await reload()}catch(e){toast('השמירה לא הצליחה')}};
+$('#sh-close').onclick=closeSheet;
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
+function formItem(){return {...cur,name:$('#sh-name').value.trim().slice(0,60),category:$('#sh-cat').value,place:shPlace,colors:list($('#sh-colors').value),style:list($('#sh-style').value),warmth:num($('#sh-warm').value),formality:num($('#sh-form').value),notes:$('#sh-notes').value.trim().slice(0,200),status:shStatus,sleeve:shSleeve,cut:shCut,brand:$('#sh-brand').value.trim().slice(0,40),size:$('#sh-size').value.trim().slice(0,12),size2:$('#sh-size2').value.trim().slice(0,12),fit:shFit,love:shLove,lentTo:shStatus==='lent'?$('#sh-lendto').value.trim().slice(0,40):'',lentAt:shStatus==='lent'?(new Date(($('#sh-lenddate').value||ymd(new Date()))+'T12:00').getTime()):0}}
+let shSnap='';
+async function saveIfChanged(){if(!cur||!items.some(i=>i.id===cur.id))return false;const it=formItem();const snap=JSON.stringify(it);if(snap===shSnap)return false;
+  try{await put('items',it);shSnap=snap;cur=it;await reload();return true}catch(e){toast('השמירה לא הצליחה');return false}}
+async function closeSheet(){if($('#sheet').hidden)return;$('#sheet').hidden=true;if(await saveIfChanged())toast('השינויים נשמרו אוטומטית ✓')}
+$('#sh-save').onclick=async()=>{$('#sheet').hidden=true;if(await saveIfChanged())toast('נשמר ✓')};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!$('#sheet').hidden)saveIfChanged()});
 $('#sh-retag').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='מתייגת…';try{const t=await tag(cur.photo);await put('items',{...cur,...t,category:t.category==='לא ממוין'?cur.category:t.category});await reload();openSheet(cur.id)}catch(err){aiError(err)}finally{b.disabled=false;b.textContent='תיוג אוטומטי'}};
 $('#sh-del').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='בטוח? לחצי שוב';return}
   try{await del('items',cur.id);const u=urls.get(cur.id);if(u){URL.revokeObjectURL(u);urls.delete(cur.id)}$('#sheet').hidden=true;await reload()}catch(err){toast('המחיקה לא הצליחה')}};
@@ -885,7 +891,7 @@ $('#tro-pick').onclick=e=>{const b=e.target.closest('[data-t]');if(b){addTry(b.d
 $('#tro-clear').onclick=()=>{tryIds=[];renderFigure()};
 $('#tro-close').onclick=()=>$('#tryon').hidden=true;
 $('#tryon').onclick=e=>{if(e.target.id==='tryon')$('#tryon').hidden=true};
-$('#sh-try').onclick=()=>{$('#sheet').hidden=true;openTry([cur.id])};
+$('#sh-try').onclick=async()=>{await saveIfChanged();$('#sheet').hidden=true;openTry([cur.id])};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(b){const art=b.closest('.look');openTry(art.dataset.ids.split(','))}});
 
 /* ---------- styling ---------- */
