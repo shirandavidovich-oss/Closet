@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="13">
+<meta name="closet-version" content="14">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -368,6 +368,8 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
     <div><label class="f" for="sh-size">מידה על התווית</label><input id="sh-size" type="text" placeholder="למשל: M או 38"></div>
     <div><label class="f" for="sh-size2">מידה לדעתי</label><input id="sh-size2" type="text" placeholder="למשל: L"></div>
   </div>
+  <div id="sh-shoebox"><label class="f">סוג נעל</label>
+  <div id="sh-shoe" class="chips"></div></div>
   <div id="sh-cutbox"><label class="f">גזרת המכנס</label>
   <div id="sh-cut" class="chips"></div></div>
   <label class="f">שרוולים</label>
@@ -411,6 +413,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
     <div><label class="f" for="b-size2">מידה לדעתי</label><input id="b-size2" type="text" placeholder="לא לשנות"></div>
   </div>
   <label class="f">איך יושב</label><div id="b-fit" class="chips"></div>
+  <label class="f">סוג נעל</label><div id="b-shoe" class="chips"></div>
   <label class="f">גזרת מכנס</label><div id="b-cut" class="chips"></div>
   <label class="f">שרוולים</label><div id="b-sleeve" class="chips"></div>
   <label class="f" for="b-style">סגנון</label><input id="b-style" type="text" placeholder="לא לשנות · למשל: קז׳ואל, וינטג׳">
@@ -436,7 +439,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const DEFAULT_TYPES=['חולצות וטופים','סוודר עבה','סוודר דק','קרדיגנים','חולצות מכופתרות','מכנסיים','ג׳ינסים','חצאיות','שמלות','מעילים וז׳קטים','נעליים','תיקים','אקססוריז'];
+const DEFAULT_TYPES=['חולצות וטופים','סוודר עבה','סוודר דק','קרדיגנים','חולצות מכופתרות','מכנסיים','ג׳ינסים','חצאיות','שמלות','מעילים וז׳קטים','נעליים','נעלי בית','תיקים','אקססוריז'];
 const WARM=['1 · קליל מאוד','2 · קליל','3 · בינוני','4 · חם','5 · חם מאוד'];
 const FORM=['1 · בית / ספורט','2 · יומיומי','3 · מסודר','4 · חגיגי','5 · ערב / גאלה'];
 const WEATHER=['חם מאוד','חם','נעים','קריר','קר','גשום'];
@@ -620,9 +623,10 @@ function markSel(){G.querySelectorAll('.card').forEach(c=>{const on=sel.has(c.da
 function updSel(){$('#selcount').textContent=`${sel.size} נבחרו`;$('#seledit').disabled=!sel.size;markSel()}
 $('#selx').onclick=exitSel;
 $('#selall').onclick=()=>{G.querySelectorAll('.card').forEach(c=>sel.add(c.dataset.id));updSel()};
-let bPlace,bFit='',bSleeve='',bStatus='',bCut='';
+let bPlace,bFit='',bSleeve='',bStatus='',bCut='',bShoe='';
 const chipRow=(el,map,curv,attr)=>{el.innerHTML=Object.entries(map).map(([k,v])=>`<button type="button" class="chip" data-${attr}="${esc(k)}" aria-pressed="${k===curv}">${esc(v)}</button>`).join('')};
-function renderBulkChips(){chipRow($('#b-cut'),CUTS,bCut,'v');chipRow($('#b-fit'),Object.fromEntries(FITS.map(f=>[f,f])),bFit,'v');chipRow($('#b-sleeve'),SLV,bSleeve,'v');chipRow($('#b-status'),ST,bStatus,'v')}
+function renderBulkChips(){chipRow($('#b-shoe'),SHOES,bShoe,'v');chipRow($('#b-cut'),CUTS,bCut,'v');chipRow($('#b-fit'),Object.fromEntries(FITS.map(f=>[f,f])),bFit,'v');chipRow($('#b-sleeve'),SLV,bSleeve,'v');chipRow($('#b-status'),ST,bStatus,'v')}
+$('#b-shoe').onclick=e=>{const b=e.target.closest('[data-v]');if(b){bShoe=bShoe===b.dataset.v?'':b.dataset.v;renderBulkChips()}};
 $('#b-cut').onclick=e=>{const b=e.target.closest('[data-v]');if(b){bCut=bCut===b.dataset.v?'':b.dataset.v;renderBulkChips()}};
 ['#b-fit','#b-sleeve','#b-status'].forEach((q,n)=>$(q).onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;if(n===0)bFit=bFit===v?'':v;else if(n===1)bSleeve=bSleeve===v?'':v;else bStatus=bStatus===v?'':v;renderBulkChips()});
 function renderBBrands(){const q=$('#b-brand').value.trim().toLowerCase();$('#b-brands').innerHTML=knownBrands().filter(b=>!q||b.toLowerCase().includes(q)).filter(b=>b.toLowerCase()!==q).slice(0,14).map(b=>`<button type="button" class="chip" data-b="${esc(b)}">${esc(b)}</button>`).join('')}
@@ -633,7 +637,7 @@ $('#seledit').onclick=()=>{if(!sel.size)return;const its=items.filter(i=>sel.has
   $('#b-cat').innerHTML=typeOpts('','<option value="">— לא לשנות —</option>');
   $('#b-warm').innerHTML='<option value="">— לא לשנות —</option>'+WARM.map((w,i)=>`<option value="${i+1}">${w}</option>`).join('');
   $('#b-form').innerHTML='<option value="">— לא לשנות —</option>'+FORM.map((w,i)=>`<option value="${i+1}">${w}</option>`).join('');
-  ['#b-brand','#b-size','#b-size2','#b-style','#b-colors'].forEach(q=>$(q).value='');bPlace=undefined;bFit=bSleeve=bStatus=bCut='';
+  ['#b-brand','#b-size','#b-size2','#b-style','#b-colors'].forEach(q=>$(q).value='');bPlace=undefined;bFit=bSleeve=bStatus=bCut=bShoe='';
   $('#b-placebtn').innerHTML='— לא לשנות —';renderBulkChips();renderBBrands();const d=$('#b-del');d.textContent=`מחיקה`;d.dataset.arm='';
   $('#bulk').hidden=false;$('#bulk>div').scrollTop=0};
 $('#b-close').onclick=()=>$('#bulk').hidden=true;
@@ -641,7 +645,7 @@ $('#bulk').onclick=e=>{if(e.target.id==='bulk')$('#bulk').hidden=true};
 $('#b-save').onclick=async e=>{const patch={},v=q=>$(q).value.trim();
   if(v('#b-cat'))patch.category=v('#b-cat');if(bPlace!==undefined)patch.place=bPlace;if(v('#b-brand'))patch.brand=v('#b-brand').slice(0,40);
   if(v('#b-size'))patch.size=v('#b-size').slice(0,12);if(v('#b-size2'))patch.size2=v('#b-size2').slice(0,12);
-  if(bFit)patch.fit=bFit;if(bSleeve)patch.sleeve=bSleeve;if(bCut)patch.cut=bCut;if(v('#b-style'))patch.style=list(v('#b-style'));if(v('#b-colors'))patch.colors=list(v('#b-colors'));
+  if(bFit)patch.fit=bFit;if(bSleeve)patch.sleeve=bSleeve;if(bCut)patch.cut=bCut;if(bShoe)patch.shoe=bShoe;if(v('#b-style'))patch.style=list(v('#b-style'));if(v('#b-colors'))patch.colors=list(v('#b-colors'));
   if(v('#b-warm'))patch.warmth=num(v('#b-warm'));if(v('#b-form'))patch.formality=num(v('#b-form'));if(bStatus){patch.status=bStatus;if(bStatus!=='lent'){patch.lentTo='';patch.lentAt=0}}
   if(!Object.keys(patch).length){toast('לא סימנת שום שינוי');return}
   const btn=e.currentTarget;btn.disabled=true;try{for(const i of items.filter(i=>sel.has(i.id)))await put('items',{...i,...patch});const n=sel.size;$('#bulk').hidden=true;exitSel();await reload();toast(`עודכנו ${n} בגדים ✓`)}catch(err){toast('העדכון לא הצליח')}finally{btn.disabled=false}};
@@ -659,9 +663,9 @@ async function shrink(file){
   }finally{URL.revokeObjectURL(url)}
 }
 const TAG=()=>`You are tagging one clothing item from a photo for a wardrobe app. Reply with JSON only, values in Hebrew:
-{"name":"short Hebrew name, 2-4 words, e.g. חולצת פשתן לבנה","category":"exactly one of: ${types.join(' / ')}","colors":["main colors"],"style":["2-4 style words, e.g. קז׳ואל, ערב, ספורטיבי, בוהו, וינטג׳"],"season":["קיץ/חורף/מעבר"],"warmth":1-5 (1=very light, 5=very warm),"formality":1-5 (1=home/sport, 5=gala),"cut":"for pants/jeans/shorts only: skinny|straight|flare|bootcut|wide|mom|cropped|shorts, else empty","sleeve":"none|short|three|long (sleeve length; for tops, shirts, sweaters, dresses, coats)","notes":"one short line: material, cut, pattern"}`;
+{"name":"short Hebrew name, 2-4 words, e.g. חולצת פשתן לבנה","category":"exactly one of: ${types.join(' / ')}","colors":["main colors"],"style":["2-4 style words, e.g. קז׳ואל, ערב, ספורטיבי, בוהו, וינטג׳"],"season":["קיץ/חורף/מעבר"],"warmth":1-5 (1=very light, 5=very warm),"formality":1-5 (1=home/sport, 5=gala),"shoe":"for shoes only: sneakers|boots|ankle|heels|flats|loafers|sandals|slippers (house slippers), else empty","cut":"for pants/jeans/shorts only: skinny|straight|flare|bootcut|wide|mom|cropped|shorts, else empty","sleeve":"none|short|three|long (sleeve length; for tops, shirts, sweaters, dresses, coats)","notes":"one short line: material, cut, pattern"}`;
 async function tag(blob){const t=await claude(TAG(),{images:[blob],models:MODELS_FAST,max:600})||{};
-  return{name:String(t.name||'פריט חדש').slice(0,60),category:types.includes(t.category)?t.category:'לא ממוין',colors:arr(t.colors),style:arr(t.style),season:arr(t.season),warmth:num(t.warmth),formality:num(t.formality),sleeve:SLV[t.sleeve]?t.sleeve:'',cut:CUTS[t.cut]?t.cut:'',notes:String(t.notes||'').slice(0,200)}}
+  return{name:String(t.name||'פריט חדש').slice(0,60),category:types.includes(t.category)?t.category:'לא ממוין',colors:arr(t.colors),style:arr(t.style),season:arr(t.season),warmth:num(t.warmth),formality:num(t.formality),sleeve:SLV[t.sleeve]?t.sleeve:'',cut:CUTS[t.cut]?t.cut:'',shoe:SHOES[t.shoe]?t.shoe:'',notes:String(t.notes||'').slice(0,200)}}
 let tagErr=null;
 async function addItem(file){
   const photo=await shrink(file);if(!photo)throw new Error('image');
@@ -689,14 +693,14 @@ function openSheet(id){
   $('#sh-form').innerHTML=FORM.map((w,i)=>`<option value="${i+1}" ${num(cur.formality)===i+1?'selected':''}>${w}</option>`).join('');
   shStatus=stOf(cur);renderShStatus();$('#sh-lendto').value=cur.lentTo||'';$('#sh-lenddate').value=cur.lentAt?ymd(new Date(cur.lentAt)):ymd(new Date());
   $('#sh-brand').value=cur.brand||'';renderBrands();
-  $('#sh-size').value=cur.size||'';$('#sh-size2').value=cur.size2||'';shFit=cur.fit||'';shSleeve=cur.sleeve||'';renderSleeve();shCut=cur.cut||'';renderCut();shLove=+cur.love||0;renderFit();renderLove();renderWear();
+  $('#sh-size').value=cur.size||'';$('#sh-size2').value=cur.size2||'';shFit=cur.fit||'';shSleeve=cur.sleeve||'';renderSleeve();shCut=cur.cut||'';renderCut();shShoe=cur.shoe||'';renderShoe();shLove=+cur.love||0;renderFit();renderLove();renderWear();
   const d=$('#sh-del');d.textContent='מחיקה';d.dataset.arm='';$('#sheet').hidden=false;shSnap=JSON.stringify(formItem());$('#sheet>div').scrollTop=0;
 }
 function renderShStatus(){$('#sh-status').innerHTML=Object.keys(ST).map(k=>`<button type="button" class="chip" data-st="${k}" aria-pressed="${k===shStatus}">${ST[k]}</button>`).join('');$('#sh-lend').hidden=shStatus!=='lent'}
 $('#sh-status').onclick=e=>{const b=e.target.closest('[data-st]');if(b){shStatus=b.dataset.st;renderShStatus();if(shStatus==='lent')$('#sh-lendto').focus()}};
 $('#sh-close').onclick=closeSheet;
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')closeSheet()};
-function formItem(){return {...cur,name:$('#sh-name').value.trim().slice(0,60),category:$('#sh-cat').value,place:shPlace,colors:list($('#sh-colors').value),style:list($('#sh-style').value),warmth:num($('#sh-warm').value),formality:num($('#sh-form').value),notes:$('#sh-notes').value.trim().slice(0,200),status:shStatus,sleeve:shSleeve,cut:shCut,brand:$('#sh-brand').value.trim().slice(0,40),size:$('#sh-size').value.trim().slice(0,12),size2:$('#sh-size2').value.trim().slice(0,12),fit:shFit,love:shLove,lentTo:shStatus==='lent'?$('#sh-lendto').value.trim().slice(0,40):'',lentAt:shStatus==='lent'?(new Date(($('#sh-lenddate').value||ymd(new Date()))+'T12:00').getTime()):0}}
+function formItem(){return {...cur,name:$('#sh-name').value.trim().slice(0,60),category:$('#sh-cat').value,place:shPlace,colors:list($('#sh-colors').value),style:list($('#sh-style').value),warmth:num($('#sh-warm').value),formality:num($('#sh-form').value),notes:$('#sh-notes').value.trim().slice(0,200),status:shStatus,sleeve:shSleeve,cut:shCut,shoe:shShoe,brand:$('#sh-brand').value.trim().slice(0,40),size:$('#sh-size').value.trim().slice(0,12),size2:$('#sh-size2').value.trim().slice(0,12),fit:shFit,love:shLove,lentTo:shStatus==='lent'?$('#sh-lendto').value.trim().slice(0,40):'',lentAt:shStatus==='lent'?(new Date(($('#sh-lenddate').value||ymd(new Date()))+'T12:00').getTime()):0}}
 let shSnap='';
 async function saveIfChanged(){if(!cur||!items.some(i=>i.id===cur.id))return false;const it=formItem();const snap=JSON.stringify(it);if(snap===shSnap)return false;
   try{await put('items',it);shSnap=snap;cur=it;await reload();return true}catch(e){toast('השמירה לא הצליחה');return false}}
@@ -716,6 +720,14 @@ $('#sh-brand').oninput=()=>renderBrands(true);
 $('#sh-brands').onclick=e=>{const b=e.target.closest('[data-b]');if(b){$('#sh-brand').value=b.dataset.b;renderBrands()}};
 
 /* ---------- size, fit, love, wear counts ---------- */
+const SHOES={sneakers:'סניקרס',boots:'מגפיים',ankle:'מגפונים',heels:'עקבים',flats:'שטוחות / בובה',loafers:'מוקסינים',sandals:'סנדלים',slippers:'נעלי בית'};let shShoe='';
+function shoeOf(i){if(SHOES[i.shoe])return i.shoe;const t=(i.category||'')+' '+(i.name||'')+' '+(i.notes||'');
+  if(/נעלי בית|נעל בית|slipper/i.test(t))return'slippers';if(/מגפונ|ankle/i.test(t))return'ankle';if(/מגפ|boot/i.test(t))return'boots';if(/עקב|heel/i.test(t))return'heels';
+  if(/סנדל|כפכפ|sandal/i.test(t))return'sandals';if(/מוקסינ|לופר|loafer/i.test(t))return'loafers';if(/בובה|שטוח|באלרינ|flat/i.test(t))return'flats';return'sneakers'}
+function renderShoe(){const show=cur&&kindOf(cur).slot==='shoes';$('#sh-shoebox').hidden=!show;if(!show)return;const auto=shoeOf({...cur,shoe:''});
+  $('#sh-shoe').innerHTML=Object.keys(SHOES).map(k=>`<button type="button" class="chip" data-shoe="${k}" aria-pressed="${k===(shShoe||auto)}">${SHOES[k]}</button>`).join('')}
+$('#sh-shoe').onclick=e=>{const b=e.target.closest('[data-shoe]');if(b){shShoe=b.dataset.shoe;renderShoe()}};
+$('#sh-cat').addEventListener('change',()=>{if(cur)renderShoe()});
 const CUTS={skinny:'סקיני',straight:'ישר',flare:'מתרחב למטה',bootcut:'בוטקאט',wide:'רחב',mom:'מום / רפוי',cropped:'קרופ',shorts:'שורט'};let shCut='';
 function cutOf(i){if(CUTS[i.cut])return i.cut;const t=(i.category||'')+' '+(i.name||'')+' '+(i.notes||'');
   if(/שורט|ברמודה|short/i.test(t))return'shorts';if(/סקיני|טייץ|skinny|לגינס/i.test(t))return'skinny';if(/מתרחב|פלייר|flare|התרחבות|פעמון/i.test(t))return'flare';
@@ -797,7 +809,7 @@ const EXTRA={shirt:'<path d="M100,100 L100,204" stroke="rgb(0 0 0/.25)" stroke-w
  pants:'<path d="M66,204 L134,204 M100,204 L100,236" stroke="rgb(0 0 0/.22)" stroke-width="1"/>',
  skirt:'<path d="M70,201 L130,201" stroke="rgb(0 0 0/.2)" stroke-width="1"/>'};
 function kindOf(i){const t=(i.category||'')+' '+(i.name||'');
-  if(/נעל|מגפ|סניקרס|סנדל/.test(t))return{slot:'shoes',shape:/מגפ/.test(t)?'boots':'shoes'};
+  if(/נעל|מגפ|סניקרס|סנדל|כפכפ/.test(t))return{slot:'shoes',shape:'shoes'};
   if(/תיק/.test(t))return{slot:'bag',shape:'bag'};
   if(/צעיף|אקססור|כובע|חגור/.test(t))return{slot:'scarf',shape:'scarf'};
   if(/מעיל/.test(t))return{slot:'coat',shape:'coat'};
@@ -821,8 +833,19 @@ function sleeveOf(i){if(SLV[i.sleeve])return i.sleeve;const t=(i.category||'')+'
   return /שמל/.test(t)?'none':'short'}
 function garPaths(i,k){const base=SH[k.shape];
   if(k.shape==='pants')return pair(CUTP[cutOf(i)]);
+  if(k.slot==='shoes')return SHOEP[shoeOf(i)].flatMap(pair);
   if(k.shape==='top'||k.shape==='shirt'||k.shape==='dress'){const sl=sleeveOf(i);return[base[0],...(sl==='none'?[]:pair(SLEEVE[sl]))]}
   return base}
+const SHOEP={
+ sneakers:['M63,418 L84,418 C87,428 88,438 83,444 L61,446 C56,442 57,428 63,418 Z'],
+ boots:['M66,368 L88,368 C87,390 85,410 84,428 C87,434 87,441 81,445 L62,445 C57,441 59,430 63,424 C64,405 65,385 66,368 Z'],
+ ankle:['M65,398 L86,398 C86,412 85,422 84,430 C87,435 87,441 81,445 L62,445 C57,441 59,431 63,425 C64,415 64,405 65,398 Z'],
+ heels:['M66,424 L83,424 C85,430 85,436 81,440 L70,441 C67,441 64,438 64,434 Z','M79,439 L84,439 L83,450 L81,450 Z'],
+ flats:['M65,428 L83,428 C85,433 85,439 80,442 L66,442 C62,439 62,432 65,428 Z'],
+ loafers:['M64,424 L84,424 C86,431 86,439 81,443 L64,443 C59,440 60,429 64,424 Z'],
+ sandals:['M65,429 L85,429 L85,433 L65,433 Z','M66,436 L84,436 L84,439 L66,439 Z','M63,441 L87,441 L87,445 L63,445 Z'],
+ slippers:['M62,424 C64,417 84,417 86,424 C90,432 88,442 82,446 L64,446 C56,444 56,430 62,424 Z']};
+const SOLE={sneakers:'M57,440 L87,440 L86,446.5 L58,447.5 Z',boots:'M57,442 L86,442 L85,446 L58,447 Z',ankle:'M57,442 L86,442 L85,446 L58,447 Z',loafers:'M59,441 L86,441 L85,444.5 L60,445 Z',slippers:'M58,442 L87,442 L86,447 L59,447.5 Z'};
 const CUTP={
  skinny:'M67,196 L100,196 L100,236 C96,290 90,330 87,380 C85,400 84,415 84,431 L66,431 C65,410 67,380 68,340 C68,300 62,250 67,196 Z',
  straight:'M66,196 L100,196 L100,236 C96,290 92,340 89,431 L63,431 C63,380 65,330 65,300 C64,260 62,230 66,196 Z',
@@ -848,7 +871,10 @@ function addTry(id){const it=items.find(x=>x.id===id);if(!it)return;if(tryIds.in
   const k=kindOf(it).slot;tryIds=tryIds.filter(x=>{const o=items.find(y=>y.id===x);if(!o)return false;const s2=kindOf(o).slot;
     return s2!==k&&!(k==='dress'&&(s2==='top'||s2==='bottom'))&&!((k==='top'||k==='bottom')&&s2==='dress')});tryIds.push(id)}
 async function renderFigure(){
-  const its=tryIds.map(id=>items.find(x=>x.id===id)).filter(Boolean).sort((a,b)=>ORDER.indexOf(kindOf(a).slot)-ORDER.indexOf(kindOf(b).slot));
+  const sel0=tryIds.map(id=>items.find(x=>x.id===id)).filter(Boolean);
+  const pantsOver=sel0.some(x=>kindOf(x).shape==='pants'&&!['skinny','cropped','shorts'].includes(cutOf(x)));
+  const pos=x=>{const sl=kindOf(x).slot;return sl==='shoes'&&pantsOver?-1:ORDER.indexOf(sl)};
+  const its=sel0.sort((a,b)=>pos(a)-pos(b));
   const cols=await Promise.all(its.map(domColor));
   let defs='<filter id="nowhite" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -1.25 -1.25 -1.25 0 3.45"/></filter><linearGradient id="shade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>'
     +'<linearGradient id="skin" x1="0" x2="1"><stop offset="0" stop-color="'+SKIN2+'"/><stop offset=".45" stop-color="'+SKIN+'"/><stop offset="1" stop-color="'+SKIN2+'"/></linearGradient>'
@@ -858,8 +884,10 @@ async function renderFigure(){
   its.forEach((it,n)=>{const k=kindOf(it),bb=BB[k.shape];
     if(bb){const b=boxes.get(it.id)||{x0:0,y0:0,x1:1,y1:1},[X,Y,W,H]=bb,iw=W/(b.x1-b.x0),ih=H/(b.y1-b.y0);
       defs+=`<pattern id="pt${n}" patternUnits="userSpaceOnUse" x="${X}" y="${Y}" width="${W}" height="${H}"><image href="${esc(src(it))}" x="${(-b.x0*iw).toFixed(1)}" y="${(-b.y0*ih).toFixed(1)}" width="${iw.toFixed(1)}" height="${ih.toFixed(1)}" preserveAspectRatio="none" filter="url(#nowhite)"/></pattern>`}
+    else if(k.slot==='shoes'){const b=boxes.get(it.id)||{x0:0,y0:0,x1:1,y1:1},mid=(b.x0+b.x1)/2,cw=mid-b.x0,ch=b.y1-b.y0;
+      [['a',b.x0],['b',mid]].forEach(([h,x0])=>defs+=`<pattern id="pt${n}${h}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${esc(src(it))}" x="${(-x0/cw).toFixed(3)}" y="${(-b.y0/ch).toFixed(3)}" width="${(1/cw).toFixed(3)}" height="${(1/ch).toFixed(3)}" preserveAspectRatio="none" filter="url(#nowhite)"/></pattern>`)}
     else defs+=`<pattern id="pt${n}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${esc(src(it))}" x="-.45" y="-.45" width="1.9" height="1.9" preserveAspectRatio="xMidYMid slice" filter="url(#nowhite)"/></pattern>`;
-    gar+=`<g class="gar" style="animation-delay:${.08+n*.12}s">`+garPaths(it,k).map(d=>`<path d="${d}" fill="${cols[n]}"/><path d="${d}" fill="url(#pt${n})" opacity=".82"/><path d="${d}" fill="url(#shade)" stroke="rgb(0 0 0/.22)" stroke-width=".9"/>`).join('')+(EXTRA[k.shape]||'')+'</g>'});
+    gar+=`<g class="gar" style="animation-delay:${.08+n*.12}s">`+garPaths(it,k).map((d,q)=>`<path d="${d}" fill="${cols[n]}"/><path d="${d}" fill="url(#pt${n}${k.slot==='shoes'?(q%2?'b':'a'):''})" opacity=".82"/><path d="${d}" fill="url(#shade)" stroke="rgb(0 0 0/.22)" stroke-width=".9"/>`).join('')+(k.slot==='shoes'&&SOLE[shoeOf(it)]?pair(SOLE[shoeOf(it)]).map(d=>`<path d="${d}" fill="#f3efe9" stroke="rgb(0 0 0/.2)" stroke-width=".6"/>`).join(''):'')+(EXTRA[k.shape]||'')+'</g>'});
   const leg='M68,206 C64,260 69,300 69,340 C69,380 68,410 68,430 L82,430 C83,400 87,362 89,332 C93,292 100,252 100,224 Z';
   const arm='M62,94 C54,100 52,120 52,140 C50,165 46,190 46,222 L56,224 C58,192 62,166 64,142 C66,124 68,110 70,104 Z';
   const torso='M93,82 L107,82 C112,88 130,86 138,94 C142,100 136,112 134,120 C132,138 116,150 116,162 C116,180 132,190 132,212 L68,212 C68,190 84,180 84,162 C84,150 68,138 66,120 C64,112 58,100 62,94 C70,86 88,88 93,82 Z';
@@ -895,8 +923,8 @@ $('#sh-try').onclick=async()=>{await saveIfChanged();$('#sheet').hidden=true;ope
 document.addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(b){const art=b.closest('.look');openTry(art.dataset.ids.split(','))}});
 
 /* ---------- styling ---------- */
-const catalog=()=>avail().map(i=>{const w=i.worn||[];return`${i.id} | ${i.category} | ${i.name} | צבעים: ${(i.colors||[]).join(', ')} | סגנון: ${(i.style||[]).join(', ')} | חום ${num(i.warmth)}/5 | חגיגיות ${num(i.formality)}/5 | ${i.notes||''}${i.brand?` | brand: ${i.brand}`:''} | love ${i.love?i.love+'/5':'?'} | fit: ${i.fit||'?'} | worn: ${wearIn(i,30)} in 30 days, ${w.length} total${w.length?`, last ${daysAgo(w[w.length-1])} days ago`:''}`}).join('\n');
-const RULES_BASE=`Rules: use ONLY item ids from the closet list. An outfit is normally a top + bottom, or a dress, plus shoes if any exist, plus a layer when cold and a bag/accessory when it helps. Never two items of the same kind unless layering. Avoid items marked as not fitting her (קטן עליי / גדול עליי) unless nothing else works. Don't repeat something she wore in the last 2 days. Write everything in warm, natural Hebrew addressed to a woman (feminine forms). "why" = 1-2 sentences on why it works for the request. "tip" = optional short styling tip (how to wear it, or one item she could add later to complete the look).`;
+const catalog=()=>avail().map(i=>{const w=i.worn||[];return`${i.id} | ${i.category} | ${i.name} | צבעים: ${(i.colors||[]).join(', ')} | סגנון: ${(i.style||[]).join(', ')} | חום ${num(i.warmth)}/5 | חגיגיות ${num(i.formality)}/5 | ${i.notes||''}${i.brand?` | brand: ${i.brand}`:''}${kindOf(i).slot==='shoes'?` | shoe: ${SHOES[shoeOf(i)]}`:''} | love ${i.love?i.love+'/5':'?'} | fit: ${i.fit||'?'} | worn: ${wearIn(i,30)} in 30 days, ${w.length} total${w.length?`, last ${daysAgo(w[w.length-1])} days ago`:''}`}).join('\n');
+const RULES_BASE=`Rules: use ONLY item ids from the closet list. An outfit is normally a top + bottom, or a dress, plus shoes if any exist, plus a layer when cold and a bag/accessory when it helps. Never two items of the same kind unless layering. Avoid items marked as not fitting her (קטן עליי / גדול עליי) unless nothing else works. Don't repeat something she wore in the last 2 days. House slippers (נעלי בית) only when the request is about staying home. Write everything in warm, natural Hebrew addressed to a woman (feminine forms). "why" = 1-2 sentences on why it works for the request. "tip" = optional short styling tip (how to wear it, or one item she could add later to complete the look).`;
 const RULES=()=>RULES_BASE+' PREFERENCE DIAL: '+DIALP[dialV()+2];
 const has=id=>items.some(i=>i.id===id);
 const hasAv=id=>avail().some(i=>i.id===id);
@@ -973,7 +1001,8 @@ $('#updgo').onclick=()=>{try{Native.reload()}catch(e){location.reload()}};
 
 /* ---------- start ---------- */
 (async()=>{
-  try{const t=await kv('types');if(Array.isArray(t)&&t.length)types=t}catch(e){}
+  try{const t=await kv('types');if(Array.isArray(t)&&t.length){types=t;if(!pref('mig-slippers')&&!types.includes('נעלי בית')){const k=types.indexOf('נעליים');types.splice(k<0?types.length:k+1,0,'נעלי בית');await put('kv',types,'types')}}}catch(e){}
+  setPref('mig-slippers','1');
   try{places=await kv('places')||[]}catch(e){}
   renderPlaces();renderPre();
   try{plan=await kv('plan')||null;await reload()}catch(e){console.error(e);$('#status').textContent='לא ניתן לפתוח את האחסון בטלפון'}
