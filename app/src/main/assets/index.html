@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="19">
+<meta name="closet-version" content="20">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -675,7 +675,7 @@ $('#b-save').onclick=async e=>{const patch={},v=q=>$(q).value.trim();
   if(bFit)patch.fit=bFit;if(bSleeve)patch.sleeve=bSleeve;if(bCut)patch.cut=bCut;if(bShoe)patch.shoe=bShoe;if(v('#b-style'))patch.style=list(v('#b-style'));if(v('#b-colors'))patch.colors=list(v('#b-colors'));
   if(v('#b-warm'))patch.warmth=num(v('#b-warm'));if(v('#b-form'))patch.formality=num(v('#b-form'));if(bStatus){patch.status=bStatus;if(bStatus!=='lent'){patch.lentTo='';patch.lentAt=0}}
   if(!Object.keys(patch).length){toast('לא סימנת שום שינוי');return}
-  const btn=e.currentTarget;btn.disabled=true;try{for(const i of items.filter(i=>sel.has(i.id)))await put('items',{...i,...patch});const n=sel.size;$('#bulk').hidden=true;exitSel();await reload();toast(`עודכנו ${n} בגדים ✓`)}catch(err){toast('העדכון לא הצליח')}finally{btn.disabled=false}};
+  const btn=e.currentTarget;btn.disabled=true;try{for(const i of items.filter(i=>sel.has(i.id))){let n={...i,...patch};if(!isShoe(i)&&isShoe(n))n=await autoPair(n);await put('items',n)}const n=sel.size;$('#bulk').hidden=true;exitSel();await reload();toast(`עודכנו ${n} בגדים ✓`)}catch(err){toast('העדכון לא הצליח')}finally{btn.disabled=false}};
 $('#b-today').onclick=async()=>{for(const i of items.filter(i=>sel.has(i.id)))await put('items',{...i,worn:[...(i.worn||[]),Date.now()].slice(-400)});await reload();toast(`נרשמה לבישה ל-${sel.size} בגדים ✓`)};
 $('#b-del').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent=`למחוק ${sel.size} בגדים? לחצי שוב`;return}
   for(const id of sel){await del('items',id);const u=urls.get(id);if(u){URL.revokeObjectURL(u);urls.delete(id)}}const n=sel.size;$('#bulk').hidden=true;exitSel();await reload();toast(`נמחקו ${n} בגדים`)};
@@ -1052,9 +1052,13 @@ $('#tryon').onclick=e=>{if(e.target.id==='tryon')$('#tryon').hidden=true};
 function renderPairBtn(){const b=$('#sh-pair');const sh=cur&&kindOf({...cur,category:$('#sh-cat').value}).slot==='shoes';b.hidden=!sh;if(sh)b.textContent=cur.photoSingle?'חזרה לנעל אחת':'השלמת זוג במראה'}
 function dropCache(id){const u=urls.get(id);if(u){URL.revokeObjectURL(u);urls.delete(id)}colors.delete(id);boxes.delete(id)}
 $('#sh-pair').onclick=async()=>{await saveIfChanged();let n;
-  if(cur.photoSingle)n={...cur,photo:cur.photoSingle,photoSingle:null};else{try{n={...cur,photo:await mirrorPair(cur.photo),photoSingle:cur.photo}}catch(e){toast('לא הצלחתי ליצור את הזוג');return}}
+  if(cur.photoSingle)n={...cur,photo:cur.photoSingle,photoSingle:null,pairOff:true};else{try{n={...cur,photo:await mirrorPair(cur.photo),photoSingle:cur.photo,pairOff:false}}catch(e){toast('לא הצלחתי ליצור את הזוג');return}}
   await put('items',n);dropCache(n.id);await reload();openSheet(n.id)};
-$('#sh-cat').addEventListener('change',()=>{if(cur)renderPairBtn()});
+const isShoe=i=>kindOf(i).slot==='shoes';
+async function autoPair(i){if(!pairOn()||i.photoSingle||i.pairOff||!i.photo)return i;try{const n={...i,photo:await mirrorPair(i.photo),photoSingle:i.photo};dropCache(i.id);return n}catch(e){return i}}
+$('#sh-cat').addEventListener('change',async()=>{if(!cur)return;const was=isShoe(cur),now={...cur,category:$('#sh-cat').value};
+  if(!was&&isShoe(now)&&pairOn()&&!cur.photoSingle&&!cur.pairOff){const n=await autoPair(cur);if(n!==cur){cur={...cur,photo:n.photo,photoSingle:n.photoSingle};await put('items',{...formItem()});shSnap=JSON.stringify(formItem());$('#sh-img').src=src(cur);await reload();toast('נוספה הנעל השנייה במראה ✓')}}
+  renderPairBtn()});
 $('#sh-try').onclick=async()=>{await saveIfChanged();$('#sheet').hidden=true;openTry([cur.id])};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(b){const art=b.closest('.look');openTry(art.dataset.ids.split(','))}});
 
