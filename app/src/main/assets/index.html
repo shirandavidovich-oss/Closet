@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="11">
+<meta name="closet-version" content="12">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -368,6 +368,8 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
     <div><label class="f" for="sh-size">מידה על התווית</label><input id="sh-size" type="text" placeholder="למשל: M או 38"></div>
     <div><label class="f" for="sh-size2">מידה לדעתי</label><input id="sh-size2" type="text" placeholder="למשל: L"></div>
   </div>
+  <div id="sh-cutbox"><label class="f">גזרת המכנס</label>
+  <div id="sh-cut" class="chips"></div></div>
   <label class="f">שרוולים</label>
   <div id="sh-sleeve" class="chips"></div>
   <label class="f">איך הוא יושב עליי</label>
@@ -409,6 +411,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
     <div><label class="f" for="b-size2">מידה לדעתי</label><input id="b-size2" type="text" placeholder="לא לשנות"></div>
   </div>
   <label class="f">איך יושב</label><div id="b-fit" class="chips"></div>
+  <label class="f">גזרת מכנס</label><div id="b-cut" class="chips"></div>
   <label class="f">שרוולים</label><div id="b-sleeve" class="chips"></div>
   <label class="f" for="b-style">סגנון</label><input id="b-style" type="text" placeholder="לא לשנות · למשל: קז׳ואל, וינטג׳">
   <label class="f" for="b-colors">צבעים</label><input id="b-colors" type="text" placeholder="לא לשנות">
@@ -617,9 +620,10 @@ function markSel(){G.querySelectorAll('.card').forEach(c=>{const on=sel.has(c.da
 function updSel(){$('#selcount').textContent=`${sel.size} נבחרו`;$('#seledit').disabled=!sel.size;markSel()}
 $('#selx').onclick=exitSel;
 $('#selall').onclick=()=>{G.querySelectorAll('.card').forEach(c=>sel.add(c.dataset.id));updSel()};
-let bPlace,bFit='',bSleeve='',bStatus='';
+let bPlace,bFit='',bSleeve='',bStatus='',bCut='';
 const chipRow=(el,map,curv,attr)=>{el.innerHTML=Object.entries(map).map(([k,v])=>`<button type="button" class="chip" data-${attr}="${esc(k)}" aria-pressed="${k===curv}">${esc(v)}</button>`).join('')};
-function renderBulkChips(){chipRow($('#b-fit'),Object.fromEntries(FITS.map(f=>[f,f])),bFit,'v');chipRow($('#b-sleeve'),SLV,bSleeve,'v');chipRow($('#b-status'),ST,bStatus,'v')}
+function renderBulkChips(){chipRow($('#b-cut'),CUTS,bCut,'v');chipRow($('#b-fit'),Object.fromEntries(FITS.map(f=>[f,f])),bFit,'v');chipRow($('#b-sleeve'),SLV,bSleeve,'v');chipRow($('#b-status'),ST,bStatus,'v')}
+$('#b-cut').onclick=e=>{const b=e.target.closest('[data-v]');if(b){bCut=bCut===b.dataset.v?'':b.dataset.v;renderBulkChips()}};
 ['#b-fit','#b-sleeve','#b-status'].forEach((q,n)=>$(q).onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;if(n===0)bFit=bFit===v?'':v;else if(n===1)bSleeve=bSleeve===v?'':v;else bStatus=bStatus===v?'':v;renderBulkChips()});
 function renderBBrands(){const q=$('#b-brand').value.trim().toLowerCase();$('#b-brands').innerHTML=knownBrands().filter(b=>!q||b.toLowerCase().includes(q)).filter(b=>b.toLowerCase()!==q).slice(0,14).map(b=>`<button type="button" class="chip" data-b="${esc(b)}">${esc(b)}</button>`).join('')}
 $('#b-brand').oninput=renderBBrands;$('#b-brands').onclick=e=>{const b=e.target.closest('[data-b]');if(b){$('#b-brand').value=b.dataset.b;renderBBrands()}};
@@ -629,7 +633,7 @@ $('#seledit').onclick=()=>{if(!sel.size)return;const its=items.filter(i=>sel.has
   $('#b-cat').innerHTML=typeOpts('','<option value="">— לא לשנות —</option>');
   $('#b-warm').innerHTML='<option value="">— לא לשנות —</option>'+WARM.map((w,i)=>`<option value="${i+1}">${w}</option>`).join('');
   $('#b-form').innerHTML='<option value="">— לא לשנות —</option>'+FORM.map((w,i)=>`<option value="${i+1}">${w}</option>`).join('');
-  ['#b-brand','#b-size','#b-size2','#b-style','#b-colors'].forEach(q=>$(q).value='');bPlace=undefined;bFit=bSleeve=bStatus='';
+  ['#b-brand','#b-size','#b-size2','#b-style','#b-colors'].forEach(q=>$(q).value='');bPlace=undefined;bFit=bSleeve=bStatus=bCut='';
   $('#b-placebtn').innerHTML='— לא לשנות —';renderBulkChips();renderBBrands();const d=$('#b-del');d.textContent=`מחיקה`;d.dataset.arm='';
   $('#bulk').hidden=false;$('#bulk>div').scrollTop=0};
 $('#b-close').onclick=()=>$('#bulk').hidden=true;
@@ -637,7 +641,7 @@ $('#bulk').onclick=e=>{if(e.target.id==='bulk')$('#bulk').hidden=true};
 $('#b-save').onclick=async e=>{const patch={},v=q=>$(q).value.trim();
   if(v('#b-cat'))patch.category=v('#b-cat');if(bPlace!==undefined)patch.place=bPlace;if(v('#b-brand'))patch.brand=v('#b-brand').slice(0,40);
   if(v('#b-size'))patch.size=v('#b-size').slice(0,12);if(v('#b-size2'))patch.size2=v('#b-size2').slice(0,12);
-  if(bFit)patch.fit=bFit;if(bSleeve)patch.sleeve=bSleeve;if(v('#b-style'))patch.style=list(v('#b-style'));if(v('#b-colors'))patch.colors=list(v('#b-colors'));
+  if(bFit)patch.fit=bFit;if(bSleeve)patch.sleeve=bSleeve;if(bCut)patch.cut=bCut;if(v('#b-style'))patch.style=list(v('#b-style'));if(v('#b-colors'))patch.colors=list(v('#b-colors'));
   if(v('#b-warm'))patch.warmth=num(v('#b-warm'));if(v('#b-form'))patch.formality=num(v('#b-form'));if(bStatus){patch.status=bStatus;if(bStatus!=='lent'){patch.lentTo='';patch.lentAt=0}}
   if(!Object.keys(patch).length){toast('לא סימנת שום שינוי');return}
   const btn=e.currentTarget;btn.disabled=true;try{for(const i of items.filter(i=>sel.has(i.id)))await put('items',{...i,...patch});const n=sel.size;$('#bulk').hidden=true;exitSel();await reload();toast(`עודכנו ${n} בגדים ✓`)}catch(err){toast('העדכון לא הצליח')}finally{btn.disabled=false}};
@@ -655,9 +659,9 @@ async function shrink(file){
   }finally{URL.revokeObjectURL(url)}
 }
 const TAG=()=>`You are tagging one clothing item from a photo for a wardrobe app. Reply with JSON only, values in Hebrew:
-{"name":"short Hebrew name, 2-4 words, e.g. חולצת פשתן לבנה","category":"exactly one of: ${types.join(' / ')}","colors":["main colors"],"style":["2-4 style words, e.g. קז׳ואל, ערב, ספורטיבי, בוהו, וינטג׳"],"season":["קיץ/חורף/מעבר"],"warmth":1-5 (1=very light, 5=very warm),"formality":1-5 (1=home/sport, 5=gala),"sleeve":"none|short|three|long (sleeve length; for tops, shirts, sweaters, dresses, coats)","notes":"one short line: material, cut, pattern"}`;
+{"name":"short Hebrew name, 2-4 words, e.g. חולצת פשתן לבנה","category":"exactly one of: ${types.join(' / ')}","colors":["main colors"],"style":["2-4 style words, e.g. קז׳ואל, ערב, ספורטיבי, בוהו, וינטג׳"],"season":["קיץ/חורף/מעבר"],"warmth":1-5 (1=very light, 5=very warm),"formality":1-5 (1=home/sport, 5=gala),"cut":"for pants/jeans/shorts only: skinny|straight|flare|bootcut|wide|mom|cropped|shorts, else empty","sleeve":"none|short|three|long (sleeve length; for tops, shirts, sweaters, dresses, coats)","notes":"one short line: material, cut, pattern"}`;
 async function tag(blob){const t=await claude(TAG(),{images:[blob],models:MODELS_FAST,max:600})||{};
-  return{name:String(t.name||'פריט חדש').slice(0,60),category:types.includes(t.category)?t.category:'לא ממוין',colors:arr(t.colors),style:arr(t.style),season:arr(t.season),warmth:num(t.warmth),formality:num(t.formality),sleeve:SLV[t.sleeve]?t.sleeve:'',notes:String(t.notes||'').slice(0,200)}}
+  return{name:String(t.name||'פריט חדש').slice(0,60),category:types.includes(t.category)?t.category:'לא ממוין',colors:arr(t.colors),style:arr(t.style),season:arr(t.season),warmth:num(t.warmth),formality:num(t.formality),sleeve:SLV[t.sleeve]?t.sleeve:'',cut:CUTS[t.cut]?t.cut:'',notes:String(t.notes||'').slice(0,200)}}
 let tagErr=null;
 async function addItem(file){
   const photo=await shrink(file);if(!photo)throw new Error('image');
@@ -685,14 +689,14 @@ function openSheet(id){
   $('#sh-form').innerHTML=FORM.map((w,i)=>`<option value="${i+1}" ${num(cur.formality)===i+1?'selected':''}>${w}</option>`).join('');
   shStatus=stOf(cur);renderShStatus();$('#sh-lendto').value=cur.lentTo||'';$('#sh-lenddate').value=cur.lentAt?ymd(new Date(cur.lentAt)):ymd(new Date());
   $('#sh-brand').value=cur.brand||'';renderBrands();
-  $('#sh-size').value=cur.size||'';$('#sh-size2').value=cur.size2||'';shFit=cur.fit||'';shSleeve=cur.sleeve||'';renderSleeve();shLove=+cur.love||0;renderFit();renderLove();renderWear();
+  $('#sh-size').value=cur.size||'';$('#sh-size2').value=cur.size2||'';shFit=cur.fit||'';shSleeve=cur.sleeve||'';renderSleeve();shCut=cur.cut||'';renderCut();shLove=+cur.love||0;renderFit();renderLove();renderWear();
   const d=$('#sh-del');d.textContent='מחיקה';d.dataset.arm='';$('#sheet').hidden=false;$('#sheet>div').scrollTop=0;
 }
 function renderShStatus(){$('#sh-status').innerHTML=Object.keys(ST).map(k=>`<button type="button" class="chip" data-st="${k}" aria-pressed="${k===shStatus}">${ST[k]}</button>`).join('');$('#sh-lend').hidden=shStatus!=='lent'}
 $('#sh-status').onclick=e=>{const b=e.target.closest('[data-st]');if(b){shStatus=b.dataset.st;renderShStatus();if(shStatus==='lent')$('#sh-lendto').focus()}};
 $('#sh-close').onclick=()=>$('#sheet').hidden=true;
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').hidden=true};
-$('#sh-save').onclick=async()=>{try{await put('items',{...cur,name:$('#sh-name').value.trim().slice(0,60),category:$('#sh-cat').value,place:shPlace,colors:list($('#sh-colors').value),style:list($('#sh-style').value),warmth:num($('#sh-warm').value),formality:num($('#sh-form').value),notes:$('#sh-notes').value.trim().slice(0,200),status:shStatus,sleeve:shSleeve,brand:$('#sh-brand').value.trim().slice(0,40),size:$('#sh-size').value.trim().slice(0,12),size2:$('#sh-size2').value.trim().slice(0,12),fit:shFit,love:shLove,lentTo:shStatus==='lent'?$('#sh-lendto').value.trim().slice(0,40):'',lentAt:shStatus==='lent'?(new Date(($('#sh-lenddate').value||ymd(new Date()))+'T12:00').getTime()):0});$('#sheet').hidden=true;await reload()}catch(e){toast('השמירה לא הצליחה')}};
+$('#sh-save').onclick=async()=>{try{await put('items',{...cur,name:$('#sh-name').value.trim().slice(0,60),category:$('#sh-cat').value,place:shPlace,colors:list($('#sh-colors').value),style:list($('#sh-style').value),warmth:num($('#sh-warm').value),formality:num($('#sh-form').value),notes:$('#sh-notes').value.trim().slice(0,200),status:shStatus,sleeve:shSleeve,cut:shCut,brand:$('#sh-brand').value.trim().slice(0,40),size:$('#sh-size').value.trim().slice(0,12),size2:$('#sh-size2').value.trim().slice(0,12),fit:shFit,love:shLove,lentTo:shStatus==='lent'?$('#sh-lendto').value.trim().slice(0,40):'',lentAt:shStatus==='lent'?(new Date(($('#sh-lenddate').value||ymd(new Date()))+'T12:00').getTime()):0});$('#sheet').hidden=true;await reload()}catch(e){toast('השמירה לא הצליחה')}};
 $('#sh-retag').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='מתייגת…';try{const t=await tag(cur.photo);await put('items',{...cur,...t,category:t.category==='לא ממוין'?cur.category:t.category});await reload();openSheet(cur.id)}catch(err){aiError(err)}finally{b.disabled=false;b.textContent='תיוג אוטומטי'}};
 $('#sh-del').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='בטוח? לחצי שוב';return}
   try{await del('items',cur.id);const u=urls.get(cur.id);if(u){URL.revokeObjectURL(u);urls.delete(cur.id)}$('#sheet').hidden=true;await reload()}catch(err){toast('המחיקה לא הצליחה')}};
@@ -706,6 +710,15 @@ $('#sh-brand').oninput=()=>renderBrands(true);
 $('#sh-brands').onclick=e=>{const b=e.target.closest('[data-b]');if(b){$('#sh-brand').value=b.dataset.b;renderBrands()}};
 
 /* ---------- size, fit, love, wear counts ---------- */
+const CUTS={skinny:'סקיני',straight:'ישר',flare:'מתרחב למטה',bootcut:'בוטקאט',wide:'רחב',mom:'מום / רפוי',cropped:'קרופ',shorts:'שורט'};let shCut='';
+function cutOf(i){if(CUTS[i.cut])return i.cut;const t=(i.category||'')+' '+(i.name||'')+' '+(i.notes||'');
+  if(/שורט|ברמודה|short/i.test(t))return'shorts';if(/סקיני|טייץ|skinny|לגינס/i.test(t))return'skinny';if(/מתרחב|פלייר|flare|התרחבות|פעמון/i.test(t))return'flare';
+  if(/בוטקאט|bootcut|boot/i.test(t))return'bootcut';if(/רחב|wide|פלאצו|palazzo/i.test(t))return'wide';if(/מום|mom|בויפרנד|boyfriend|רפוי|baggy/i.test(t))return'mom';
+  if(/קרופ|קפרי|crop/i.test(t))return'cropped';return'straight'}
+function renderCut(){const show=cur&&kindOf(cur).shape==='pants';$('#sh-cutbox').hidden=!show;if(!show)return;const auto=cutOf({...cur,cut:''});
+  $('#sh-cut').innerHTML=Object.keys(CUTS).map(k=>`<button type="button" class="chip" data-cut="${k}" aria-pressed="${k===(shCut||auto)}">${CUTS[k]}</button>`).join('')}
+$('#sh-cut').onclick=e=>{const b=e.target.closest('[data-cut]');if(b){shCut=b.dataset.cut;renderCut()}};
+$('#sh-cat').addEventListener('change',()=>{if(cur){renderCut()}});
 const SLV={none:'בלי שרוולים',short:'קצר',three:'3/4',long:'ארוך'};let shSleeve='';
 function renderSleeve(){const auto=cur?sleeveOf({...cur,sleeve:''}):'';$('#sh-sleeve').innerHTML=Object.keys(SLV).map(k=>`<button type="button" class="chip" data-sl="${k}" aria-pressed="${k===(shSleeve||auto)}">${SLV[k]}</button>`).join('')}
 $('#sh-sleeve').onclick=e=>{const b=e.target.closest('[data-sl]');if(b){shSleeve=b.dataset.sl;renderSleeve()}};
@@ -766,8 +779,8 @@ const SH={
  dress:['M86,86 Q100,98 114,86 C122,88 130,90 134,96 C132,120 118,148 118,162 C126,190 146,260 150,330 L50,330 C54,260 74,190 82,162 C82,148 68,120 66,96 C70,90 78,88 86,86 Z'],
  coat:[...pair('M84,83 C73,85 63,88 57,97 C55,160 53,250 51,336 L97,336 L97,152 L90,110 Z'),...pair('M60,92 C49,100 45,130 43,160 C41,185 39,205 39,224 L60,227 C60,200 62,180 64,160 C66,140 68,120 70,104 Z')],
  jacket:[...pair('M84,83 C73,85 63,88 57,97 C57,140 58,180 58,216 L97,216 L97,152 L90,110 Z'),...pair('M60,92 C49,100 45,130 43,160 C41,185 39,205 39,224 L60,227 C60,200 62,180 64,160 C66,140 68,120 70,104 Z')],
- shoes:pair('M78,421 L96,421 C99,431 100,440 94,445 L76,445 C71,441 72,429 78,421 Z'),
- boots:pair('M77,370 L97,370 L97,428 C100,434 100,441 94,445 L76,445 C71,441 73,430 77,424 Z'),
+ shoes:pair('M64,422 L83,422 C86,431 87,440 81,445 L62,445 C57,441 58,429 64,422 Z'),
+ boots:pair('M66,368 L88,368 C87,390 85,410 84,428 C87,434 87,441 81,445 L62,445 C57,441 59,430 63,424 C64,405 65,385 66,368 Z'),
  bag:['M141,220 L171,220 L174,256 L138,256 Z'],
  scarf:['M83,84 Q100,102 117,84 L122,93 Q100,116 78,93 Z','M106,100 L114,156 L103,158 L99,104 Z']};
 const EXTRA={shirt:'<path d="M100,100 L100,204" stroke="rgb(0 0 0/.25)" stroke-width="1.2"/><circle cx="101.5" cy="118" r="1.4" fill="rgb(0 0 0/.3)"/><circle cx="101.5" cy="140" r="1.4" fill="rgb(0 0 0/.3)"/><circle cx="101.5" cy="162" r="1.4" fill="rgb(0 0 0/.3)"/><path d="M88,84 L94,98 L100,100 L106,98 L112,84" fill="none" stroke="rgb(0 0 0/.25)" stroke-width="1.2"/>',
@@ -775,7 +788,7 @@ const EXTRA={shirt:'<path d="M100,100 L100,204" stroke="rgb(0 0 0/.25)" stroke-w
  coat:'<path d="M84,83 L92,116 L97,150 M116,83 L108,116 L103,150" fill="none" stroke="rgb(0 0 0/.25)" stroke-width="1.4"/>',
  jacket:'<path d="M84,83 L92,116 L97,150 M116,83 L108,116 L103,150" fill="none" stroke="rgb(0 0 0/.25)" stroke-width="1.4"/>',
  bag:'<path d="M145,220 Q156,194 167,220" fill="none" stroke="rgb(0 0 0/.45)" stroke-width="2.2"/>',
- pants:'<path d="M68,204 L132,204" stroke="rgb(0 0 0/.2)" stroke-width="1"/>',
+ pants:'<path d="M66,204 L134,204 M100,204 L100,236" stroke="rgb(0 0 0/.22)" stroke-width="1"/>',
  skirt:'<path d="M70,201 L130,201" stroke="rgb(0 0 0/.2)" stroke-width="1"/>'};
 function kindOf(i){const t=(i.category||'')+' '+(i.name||'');
   if(/נעל|מגפ|סניקרס|סנדל/.test(t))return{slot:'shoes',shape:/מגפ/.test(t)?'boots':'shoes'};
@@ -785,7 +798,7 @@ function kindOf(i){const t=(i.category||'')+' '+(i.name||'');
   if(/ז׳קט|ג׳קט|בלייזר/.test(t))return{slot:'coat',shape:'jacket'};
   if(/שמל|אוברול/.test(t))return{slot:'dress',shape:'dress'};
   if(/חצאי/.test(t))return{slot:'bottom',shape:'skirt'};
-  if(/מכנס|ג׳ינס|טייץ/.test(t))return{slot:'bottom',shape:'pants'};
+  if(/מכנס|ג׳ינס|טייץ|שורט|ברמודה|לגינס/.test(t))return{slot:'bottom',shape:'pants'};
   if(/קרדיגן/.test(t))return{slot:'layer',shape:'cardigan'};
   if(/מכופתר/.test(t))return{slot:'top',shape:'shirt'};
   if(/סוודר עבה/.test(t))return{slot:'top',shape:'chunky'};
@@ -801,15 +814,28 @@ function sleeveOf(i){if(SLV[i.sleeve])return i.sleeve;const t=(i.category||'')+'
   if(/שרוול קצר|קצר|טי שירט|טישירט|T-?shirt/i.test(t))return'short';
   return /שמל/.test(t)?'none':'short'}
 function garPaths(i,k){const base=SH[k.shape];
+  if(k.shape==='pants')return pair(CUTP[cutOf(i)]);
   if(k.shape==='top'||k.shape==='shirt'||k.shape==='dress'){const sl=sleeveOf(i);return[base[0],...(sl==='none'?[]:pair(SLEEVE[sl]))]}
   return base}
+const CUTP={
+ skinny:'M67,196 L100,196 L100,236 C96,290 90,330 87,380 C85,400 84,415 84,431 L66,431 C65,410 67,380 68,340 C68,300 62,250 67,196 Z',
+ straight:'M66,196 L100,196 L100,236 C96,290 92,340 89,431 L63,431 C63,380 65,330 65,300 C64,260 62,230 66,196 Z',
+ flare:'M66,196 L100,196 L100,236 C96,290 90,330 88,368 C91,395 96,418 99,435 L55,435 C59,412 63,392 65,362 C66,320 62,250 66,196 Z',
+ bootcut:'M66,196 L100,196 L100,236 C96,290 90,335 88,375 C90,400 92,418 93,433 L59,433 C61,412 64,395 65,370 C66,320 62,250 66,196 Z',
+ wide:'M64,196 L100,196 L100,236 C99,300 99,380 99,434 L50,434 C53,360 57,280 64,196 Z',
+ mom:'M64,196 L100,196 L100,236 C98,300 94,360 90,420 L62,420 C60,360 57,280 64,196 Z',
+ cropped:'M66,196 L100,196 L100,236 C96,290 92,340 90,384 L64,384 C64,350 65,320 65,300 C64,260 62,230 66,196 Z',
+ shorts:'M66,196 L100,196 L100,236 L99,262 L63,262 C62,240 62,220 66,196 Z'};
 const ORDER=['bottom','top','dress','layer','coat','scarf','shoes','bag'];
-const colors=new Map();
+const colors=new Map(),boxes=new Map();
 async function domColor(i){if(colors.has(i.id))return colors.get(i.id);let c='#b9a9a4';
   try{const im=new Image();im.src=src(i);await im.decode();const k=document.createElement('canvas');k.width=k.height=24;const x=k.getContext('2d');
     x.drawImage(im,im.naturalWidth*.25,im.naturalHeight*.25,im.naturalWidth*.5,im.naturalHeight*.5,0,0,24,24);const d=x.getImageData(0,0,24,24).data;let R=0,G=0,B=0,n=0;
     for(let q=0;q<d.length;q+=4){if(d[q]>235&&d[q+1]>235&&d[q+2]>235)continue;R+=d[q];G+=d[q+1];B+=d[q+2];n++}
-    if(n)c=`rgb(${R/n|0},${G/n|0},${B/n|0})`}catch(e){}
+    if(n)c=`rgb(${R/n|0},${G/n|0},${B/n|0})`;
+    const S=64;const k2=document.createElement('canvas');k2.width=k2.height=S;const x2=k2.getContext('2d');x2.drawImage(im,0,0,S,S);const D=x2.getImageData(0,0,S,S).data;
+    let x0=S,y0=S,x1=-1,y1=-1;for(let yy=0;yy<S;yy++)for(let xx=0;xx<S;xx++){const q=(yy*S+xx)*4;if(D[q]>232&&D[q+1]>232&&D[q+2]>232)continue;if(xx<x0)x0=xx;if(xx>x1)x1=xx;if(yy<y0)y0=yy;if(yy>y1)y1=yy}
+    if(x1>x0&&y1>y0)boxes.set(i.id,{x0:x0/S,y0:y0/S,x1:(x1+1)/S,y1:(y1+1)/S})}catch(e){}
   colors.set(i.id,c);return c}
 let tryIds=[];
 function addTry(id){const it=items.find(x=>x.id===id);if(!it)return;if(tryIds.includes(id)){tryIds=tryIds.filter(x=>x!==id);return}
@@ -818,21 +844,25 @@ function addTry(id){const it=items.find(x=>x.id===id);if(!it)return;if(tryIds.in
 async function renderFigure(){
   const its=tryIds.map(id=>items.find(x=>x.id===id)).filter(Boolean).sort((a,b)=>ORDER.indexOf(kindOf(a).slot)-ORDER.indexOf(kindOf(b).slot));
   const cols=await Promise.all(its.map(domColor));
-  let defs='<linearGradient id="shade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>'
+  let defs='<filter id="nowhite" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -1.25 -1.25 -1.25 0 3.45"/></filter><linearGradient id="shade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>'
     +'<linearGradient id="skin" x1="0" x2="1"><stop offset="0" stop-color="'+SKIN2+'"/><stop offset=".45" stop-color="'+SKIN+'"/><stop offset="1" stop-color="'+SKIN2+'"/></linearGradient>'
     +'<linearGradient id="hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+HAIR+'"/><stop offset="1" stop-color="'+HAIR2+'"/></linearGradient>';
   let gar='';
-  its.forEach((it,n)=>{const k=kindOf(it);defs+=`<pattern id="pt${n}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${esc(src(it))}" x="-.45" y="-.45" width="1.9" height="1.9" preserveAspectRatio="xMidYMid slice"/></pattern>`;
+  const BB={pants:[50,194,100,242],skirt:[56,192,88,106],dress:[48,84,104,248]};
+  its.forEach((it,n)=>{const k=kindOf(it),bb=BB[k.shape];
+    if(bb){const b=boxes.get(it.id)||{x0:0,y0:0,x1:1,y1:1},[X,Y,W,H]=bb,iw=W/(b.x1-b.x0),ih=H/(b.y1-b.y0);
+      defs+=`<pattern id="pt${n}" patternUnits="userSpaceOnUse" x="${X}" y="${Y}" width="${W}" height="${H}"><image href="${esc(src(it))}" x="${(-b.x0*iw).toFixed(1)}" y="${(-b.y0*ih).toFixed(1)}" width="${iw.toFixed(1)}" height="${ih.toFixed(1)}" preserveAspectRatio="none" filter="url(#nowhite)"/></pattern>`}
+    else defs+=`<pattern id="pt${n}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${esc(src(it))}" x="-.45" y="-.45" width="1.9" height="1.9" preserveAspectRatio="xMidYMid slice" filter="url(#nowhite)"/></pattern>`;
     gar+=`<g class="gar" style="animation-delay:${.08+n*.12}s">`+garPaths(it,k).map(d=>`<path d="${d}" fill="${cols[n]}"/><path d="${d}" fill="url(#pt${n})" opacity=".82"/><path d="${d}" fill="url(#shade)" stroke="rgb(0 0 0/.22)" stroke-width=".9"/>`).join('')+(EXTRA[k.shape]||'')+'</g>'});
-  const leg='M68,206 C66,260 76,300 78,340 C80,380 80,410 81,430 L95,430 C95,400 97,360 97,330 C99,290 100,250 100,224 Z';
+  const leg='M68,206 C64,260 69,300 69,340 C69,380 68,410 68,430 L82,430 C83,400 87,362 89,332 C93,292 100,252 100,224 Z';
   const arm='M62,94 C54,100 52,120 52,140 C50,165 46,190 46,222 L56,224 C58,192 62,166 64,142 C66,124 68,110 70,104 Z';
   const torso='M93,82 L107,82 C112,88 130,86 138,94 C142,100 136,112 134,120 C132,138 116,150 116,162 C116,180 132,190 132,212 L68,212 C68,190 84,180 84,162 C84,150 68,138 66,120 C64,112 58,100 62,94 C70,86 88,88 93,82 Z';
   const svg=`<svg viewBox="-10 18 220 440" preserveAspectRatio="xMidYMid meet" aria-label="דמות עם הבגדים שנבחרו"><defs>${defs}</defs>
-  <ellipse cx="100" cy="448" rx="52" ry="7" fill="rgb(90 50 40/.18)"/>
+  <ellipse cx="100" cy="448" rx="62" ry="7" fill="rgb(90 50 40/.18)"/>
   <g class="fig">
    <path class="hairb" d="M100,28 C75,28 69,50 71,80 C73,112 69,142 64,164 C80,170 92,163 100,152 C108,163 120,170 136,164 C131,142 127,112 129,80 C131,50 125,28 100,28 Z" fill="url(#hair)"/>
    ${pair(leg).map(d=>`<path d="${d}" fill="url(#skin)"/>`).join('')}
-   ${pair('M80,426 L96,426 C98,432 98,438 92,441 L80,441 C76,438 76,430 80,426 Z').map(d=>`<path d="${d}" fill="${SKIN2}"/>`).join('')}
+   ${pair('M67,426 L83,426 C85,432 85,438 79,441 L67,441 C63,438 63,430 67,426 Z').map(d=>`<path d="${d}" fill="${SKIN2}"/>`).join('')}
    ${pair(arm).map(d=>`<path d="${d}" fill="url(#skin)"/>`).join('')}
    <path d="${torso}" fill="url(#skin)"/>
    <path d="M93,64 L107,64 L108,88 L92,88 Z" fill="${SKIN2}"/>
