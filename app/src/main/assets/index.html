@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="10">
+<meta name="closet-version" content="11">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -145,6 +145,19 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.acts .btn{flex:1}
 #toast{position:fixed;bottom:96px;inset-inline:16px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;text-align:center;z-index:10;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.on{opacity:1}
+.card{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.card .chk{position:absolute;bottom:52px;inset-inline-end:8px;width:30px;height:30px;border-radius:50%;background:rgb(255 255 255/.9);border:2px solid var(--line);display:none;place-items:center;color:#fff;font-weight:700}
+.selmode .card .chk{display:grid}
+.card.sel{outline:3px solid var(--acc);outline-offset:-3px}
+.card.sel .chk{background:var(--acc);border-color:var(--acc)}
+.card.press{transform:scale(.96);transition:transform .35s}
+#selbar{position:fixed;inset-inline:10px;bottom:76px;z-index:6;background:var(--ink);color:var(--bg);border-radius:20px;padding:10px 12px;display:grid;grid-template-columns:auto 1fr auto;gap:8px;align-items:center;box-shadow:var(--sh);max-width:620px;margin:auto}
+#selbar .ghost{color:var(--bg);border-color:rgb(255 255 255/.35);min-height:40px;padding:0 12px}
+#selbar .btn{min-height:44px;padding:0 16px}
+#selcount{font-weight:700;white-space:nowrap}
+.bthumbs{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+.bthumbs img{width:54px;height:54px;object-fit:cover;border-radius:12px;flex:none;background:#fff}
+.nochange{font-size:13px;color:var(--mute);margin:4px 0 0}
 #sh-brands{margin-top:8px}#sh-brands .chip{min-height:36px;font-size:14px}
 #tryon>div{padding-top:12px}
 .stage{position:relative;height:min(60vh,560px);border-radius:24px;background:radial-gradient(ellipse at 50% 30%,#fff 0,var(--band) 70%);overflow:hidden;margin:8px 0 12px}
@@ -160,6 +173,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 .tthumb img{width:100%;aspect-ratio:1;object-fit:cover;display:block;background:#fff}
 .tthumb span{display:block;padding:3px 4px 5px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .tthumb[aria-pressed=true]{border-color:var(--acc)}
+#mapsheet{z-index:11}
 .tryhint{font-size:13.5px;color:var(--mute);margin:0}
 #sh-img{cursor:zoom-in}
 .stars{display:flex;gap:4px}
@@ -380,6 +394,31 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
   <div class="acts"><button id="map-none" class="ghost">ללא מקום</button><button id="map-close" class="ghost">סגירה</button></div>
 </div></div>
 <div id="viewer" hidden><img id="vimg" alt=""><button id="vclose" aria-label="סגירה">✕</button><div class="vhint" id="vhint">לחיצה — זום · גרירה — הזזה · שתי אצבעות — הגדלה</div></div>
+<div id="selbar" hidden><span id="selcount"></span><span style="display:flex;gap:6px;justify-content:flex-end"><button id="selall" class="ghost">הכל</button><button id="selx" class="ghost">ביטול</button></span><button id="seledit" class="btn">עריכה משותפת</button></div>
+<div id="bulk" class="sheet" hidden><div>
+  <h3 id="b-title" style="font-size:22px"></h3>
+  <div id="b-thumbs" class="bthumbs"></div>
+  <p class="nochange">שדה שנשאר ריק — לא משתנה. רק מה שתמלאי יעודכן בכל הבגדים שנבחרו.</p>
+  <div class="grid2">
+    <div><label class="f" for="b-cat">סוג</label><select id="b-cat"></select></div>
+    <div><label class="f" for="b-placebtn">איפה בארון</label><button id="b-placebtn" class="pbtn"></button></div>
+  </div>
+  <label class="f" for="b-brand">מותג</label><input id="b-brand" type="text" placeholder="לא לשנות" autocomplete="off"><div id="b-brands" class="chips" style="margin-top:8px"></div>
+  <div class="grid2">
+    <div><label class="f" for="b-size">מידה על התווית</label><input id="b-size" type="text" placeholder="לא לשנות"></div>
+    <div><label class="f" for="b-size2">מידה לדעתי</label><input id="b-size2" type="text" placeholder="לא לשנות"></div>
+  </div>
+  <label class="f">איך יושב</label><div id="b-fit" class="chips"></div>
+  <label class="f">שרוולים</label><div id="b-sleeve" class="chips"></div>
+  <label class="f" for="b-style">סגנון</label><input id="b-style" type="text" placeholder="לא לשנות · למשל: קז׳ואל, וינטג׳">
+  <label class="f" for="b-colors">צבעים</label><input id="b-colors" type="text" placeholder="לא לשנות">
+  <div class="grid2">
+    <div><label class="f" for="b-warm">כמה מחמם</label><select id="b-warm"></select></div>
+    <div><label class="f" for="b-form">כמה חגיגי</label><select id="b-form"></select></div>
+  </div>
+  <label class="f">מצב</label><div id="b-status" class="chips"></div>
+  <div class="acts"><button id="b-save" class="btn">עדכון לכולם</button><button id="b-today" class="ghost">+ לבשתי היום</button><button id="b-close" class="ghost">סגירה</button><button id="b-del" class="ghost">מחיקה</button></div>
+</div></div>
 <div id="tryon" class="sheet" hidden><div>
   <h3 style="font-size:22px">חדר ההלבשה</h3>
   <p class="tryhint">לחיצה על בגד מלבישה או מורידה אותו. בגד מאותו סוג מחליף את הקודם.</p>
@@ -482,7 +521,7 @@ function applyWeather(){
 function show(v){view=v;document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));if(v==='set'){$('#key').value=pref('key');$('#city').value=pref('city');$('#autotag').checked=pref('autotag')!=='off';$('#setmsg').textContent='';renderTypes()}scrollTo(0,0)}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('#gear').onclick=()=>show('set');$('#closeset').onclick=()=>show('closet');
-window.goBack=()=>{if(!$('#tryon').hidden){$('#tryon').hidden=true;return true}if(!$('#viewer').hidden){closeViewer();return true}if(!$('#mapsheet').hidden){$('#mapsheet').hidden=true;return true}if(!$('#sheet').hidden){$('#sheet').hidden=true;return true}if(view!=='closet'){show('closet');return true}return false};
+window.goBack=()=>{if(!$('#bulk').hidden){$('#bulk').hidden=true;return true}if(selMode){exitSel();return true}if(!$('#tryon').hidden){$('#tryon').hidden=true;return true}if(!$('#viewer').hidden){closeViewer();return true}if(!$('#mapsheet').hidden){$('#mapsheet').hidden=true;return true}if(!$('#sheet').hidden){$('#sheet').hidden=true;return true}if(view!=='closet'){show('closet');return true}return false};
 
 function chips(el,list){el.innerHTML=list.map(x=>`<button type="button" class="chip" aria-pressed="false">${esc(x)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const on=b.getAttribute('aria-pressed')==='true';if(el.dataset.single)el.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',on?'false':'true')}}
 const picked=el=>[...el.querySelectorAll('.chip[aria-pressed=true]')].map(b=>b.textContent);
@@ -522,6 +561,7 @@ function renderMap(){
 function openMap(mode,sel){mapMode=mode;mapSel=sel||'';$('#map-title').textContent=mode==='filter'?'מה יש איפה?':mode==='item'?'איפה הבגד הזה?':'מאיפה מצלמים עכשיו?';$('#map-none').textContent=mode==='filter'?'כל הארון':'ללא מקום';renderMap();$('#mapsheet').hidden=false;$('#mapsheet>div').scrollTop=0}
 function pickPlace(p){
   if(mapMode==='shoot'){setPref('place',p);renderPlaces();if(p)toast(`מעכשיו כל בגד חדש יירשם ב„${p}״`)}
+  else if(mapMode==='bulk'){bPlace=p;$('#b-placebtn').innerHTML=placeLabel(p)}
   else if(mapMode==='item'){shPlace=p;$('#sh-placebtn').innerHTML=placeLabel(p)}
   else{placeFilter=p;filter='הכל';renderCloset()}
   $('#mapsheet').hidden=true;
@@ -551,7 +591,8 @@ function renderCloset(){
   if(!cats.includes(filter))filter='הכל';
   $('#cats').innerHTML=cats.map(c=>`<button class="chip" aria-pressed="${c===filter}" data-c="${esc(c)}">${esc(c)}${c!=='הכל'?` <small>${n[c]}</small>`:''}</button>`).join('');
   const shown=filter==='הכל'?pool:pool.filter(i=>i.category===filter);
-  $('#grid').innerHTML=shown.map(i=>`<button class="card${stOf(i)!=='closet'?' away':''}" data-id="${esc(i.id)}">${i.category==='לא ממוין'?'<b class="tagdot">לתייג</b>':''}${stOf(i)==='laundry'?'<b class="badge b-laundry">בכביסה</b>':stOf(i)==='lent'?`<b class="badge b-lent">אצל ${esc(i.lentTo||'?')}</b>`:''}<img src="${esc(src(i))}" alt="" loading="lazy"><span>${esc(i.name||i.category)}${stOf(i)==='lent'?`<small>הושאל ${esc(heDate(i.lentAt))}</small>`:(i.brand||i.place)?`<small>${esc([i.brand,i.place].filter(Boolean).join(' · '))}</small>`:''}</span></button>`).join('');
+  $('#grid').innerHTML=shown.map(i=>`<button class="card${stOf(i)!=='closet'?' away':''}" data-id="${esc(i.id)}"><b class="chk" aria-hidden="true"></b>${i.category==='לא ממוין'?'<b class="tagdot">לתייג</b>':''}${stOf(i)==='laundry'?'<b class="badge b-laundry">בכביסה</b>':stOf(i)==='lent'?`<b class="badge b-lent">אצל ${esc(i.lentTo||'?')}</b>`:''}<img src="${esc(src(i))}" alt="" loading="lazy"><span>${esc(i.name||i.category)}${stOf(i)==='lent'?`<small>הושאל ${esc(heDate(i.lentAt))}</small>`:(i.brand||i.place)?`<small>${esc([i.brand,i.place].filter(Boolean).join(' · '))}</small>`:''}</span></button>`).join('');
+  if(selMode)markSel();
   $('#empty').hidden=items.length>0;$('#seg').hidden=$('#cats').hidden=!items.length;
   if(items.length&&!shown.length)$('#grid').innerHTML=`<p class="mute">${sfilter==='laundry'?'אין כרגע בגדים בכביסה.':sfilter==='lent'?'אין בגדים מושאלים.':'אין כאן בגדים.'}</p>`;
 }
@@ -559,7 +600,50 @@ $('#seg').onclick=e=>{const b=e.target.closest('[data-s]');if(b){sfilter=b.datas
 $('#washall').onclick=async()=>{for(const i of items.filter(i=>stOf(i)==='laundry'))await put('items',{...i,status:'closet'});await reload();toast('הכביסה חזרה לארון ✓')};
 async function reload(){items=(await all('items')).sort((a,b)=>b.created-a.created);looks=(await all('looks')).sort((a,b)=>b.created-a.created);renderCloset();renderFavs();renderPlan()}
 $('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(b){filter=b.dataset.c;renderCloset()}};
-$('#grid').onclick=e=>{const b=e.target.closest('.card');if(b)openSheet(b.dataset.id)};
+$('#grid').onclick=e=>{const b=e.target.closest('.card');if(!b)return;if(lpFired){lpFired=false;return}if(selMode)toggleSel(b.dataset.id);else openSheet(b.dataset.id)};
+/* ---------- long-press: select several items and edit them together ---------- */
+let selMode=false,lpTimer=null,lpFired=false,lpStart=null;const sel=new Set();
+const G=$('#grid');
+G.addEventListener('contextmenu',e=>{if(e.target.closest('.card'))e.preventDefault()});
+G.addEventListener('pointerdown',e=>{const c=e.target.closest('.card');if(!c)return;lpStart={x:e.clientX,y:e.clientY,c};c.classList.add('press');
+  lpTimer=setTimeout(()=>{lpFired=true;c.classList.remove('press');try{navigator.vibrate&&navigator.vibrate(25)}catch(x){}if(!selMode)enterSel();if(!sel.has(c.dataset.id))toggleSel(c.dataset.id)},520)});
+const lpCancel=()=>{clearTimeout(lpTimer);if(lpStart)lpStart.c.classList.remove('press');lpStart=null};
+G.addEventListener('pointermove',e=>{if(lpStart&&Math.abs(e.clientX-lpStart.x)+Math.abs(e.clientY-lpStart.y)>10)lpCancel()});
+G.addEventListener('pointerup',lpCancel);G.addEventListener('pointercancel',lpCancel);G.addEventListener('scroll',lpCancel,true);
+function enterSel(){selMode=true;sel.clear();document.body.classList.add('selmode');$('#selbar').hidden=false;updSel()}
+function exitSel(){selMode=false;sel.clear();document.body.classList.remove('selmode');$('#selbar').hidden=true;markSel()}
+function toggleSel(id){sel.has(id)?sel.delete(id):sel.add(id);updSel()}
+function markSel(){G.querySelectorAll('.card').forEach(c=>{const on=sel.has(c.dataset.id);c.classList.toggle('sel',on);const k=c.querySelector('.chk');if(k)k.textContent=on?'✓':''})}
+function updSel(){$('#selcount').textContent=`${sel.size} נבחרו`;$('#seledit').disabled=!sel.size;markSel()}
+$('#selx').onclick=exitSel;
+$('#selall').onclick=()=>{G.querySelectorAll('.card').forEach(c=>sel.add(c.dataset.id));updSel()};
+let bPlace,bFit='',bSleeve='',bStatus='';
+const chipRow=(el,map,curv,attr)=>{el.innerHTML=Object.entries(map).map(([k,v])=>`<button type="button" class="chip" data-${attr}="${esc(k)}" aria-pressed="${k===curv}">${esc(v)}</button>`).join('')};
+function renderBulkChips(){chipRow($('#b-fit'),Object.fromEntries(FITS.map(f=>[f,f])),bFit,'v');chipRow($('#b-sleeve'),SLV,bSleeve,'v');chipRow($('#b-status'),ST,bStatus,'v')}
+['#b-fit','#b-sleeve','#b-status'].forEach((q,n)=>$(q).onclick=e=>{const b=e.target.closest('[data-v]');if(!b)return;const v=b.dataset.v;if(n===0)bFit=bFit===v?'':v;else if(n===1)bSleeve=bSleeve===v?'':v;else bStatus=bStatus===v?'':v;renderBulkChips()});
+function renderBBrands(){const q=$('#b-brand').value.trim().toLowerCase();$('#b-brands').innerHTML=knownBrands().filter(b=>!q||b.toLowerCase().includes(q)).filter(b=>b.toLowerCase()!==q).slice(0,14).map(b=>`<button type="button" class="chip" data-b="${esc(b)}">${esc(b)}</button>`).join('')}
+$('#b-brand').oninput=renderBBrands;$('#b-brands').onclick=e=>{const b=e.target.closest('[data-b]');if(b){$('#b-brand').value=b.dataset.b;renderBBrands()}};
+$('#b-placebtn').onclick=()=>openMap('bulk',bPlace||'');
+$('#seledit').onclick=()=>{if(!sel.size)return;const its=items.filter(i=>sel.has(i.id));
+  $('#b-title').textContent=`עריכה משותפת · ${its.length} בגדים`;$('#b-thumbs').innerHTML=its.map(i=>`<img src="${esc(src(i))}" alt="">`).join('');
+  $('#b-cat').innerHTML=typeOpts('','<option value="">— לא לשנות —</option>');
+  $('#b-warm').innerHTML='<option value="">— לא לשנות —</option>'+WARM.map((w,i)=>`<option value="${i+1}">${w}</option>`).join('');
+  $('#b-form').innerHTML='<option value="">— לא לשנות —</option>'+FORM.map((w,i)=>`<option value="${i+1}">${w}</option>`).join('');
+  ['#b-brand','#b-size','#b-size2','#b-style','#b-colors'].forEach(q=>$(q).value='');bPlace=undefined;bFit=bSleeve=bStatus='';
+  $('#b-placebtn').innerHTML='— לא לשנות —';renderBulkChips();renderBBrands();const d=$('#b-del');d.textContent=`מחיקה`;d.dataset.arm='';
+  $('#bulk').hidden=false;$('#bulk>div').scrollTop=0};
+$('#b-close').onclick=()=>$('#bulk').hidden=true;
+$('#bulk').onclick=e=>{if(e.target.id==='bulk')$('#bulk').hidden=true};
+$('#b-save').onclick=async e=>{const patch={},v=q=>$(q).value.trim();
+  if(v('#b-cat'))patch.category=v('#b-cat');if(bPlace!==undefined)patch.place=bPlace;if(v('#b-brand'))patch.brand=v('#b-brand').slice(0,40);
+  if(v('#b-size'))patch.size=v('#b-size').slice(0,12);if(v('#b-size2'))patch.size2=v('#b-size2').slice(0,12);
+  if(bFit)patch.fit=bFit;if(bSleeve)patch.sleeve=bSleeve;if(v('#b-style'))patch.style=list(v('#b-style'));if(v('#b-colors'))patch.colors=list(v('#b-colors'));
+  if(v('#b-warm'))patch.warmth=num(v('#b-warm'));if(v('#b-form'))patch.formality=num(v('#b-form'));if(bStatus){patch.status=bStatus;if(bStatus!=='lent'){patch.lentTo='';patch.lentAt=0}}
+  if(!Object.keys(patch).length){toast('לא סימנת שום שינוי');return}
+  const btn=e.currentTarget;btn.disabled=true;try{for(const i of items.filter(i=>sel.has(i.id)))await put('items',{...i,...patch});const n=sel.size;$('#bulk').hidden=true;exitSel();await reload();toast(`עודכנו ${n} בגדים ✓`)}catch(err){toast('העדכון לא הצליח')}finally{btn.disabled=false}};
+$('#b-today').onclick=async()=>{for(const i of items.filter(i=>sel.has(i.id)))await put('items',{...i,worn:[...(i.worn||[]),Date.now()].slice(-400)});await reload();toast(`נרשמה לבישה ל-${sel.size} בגדים ✓`)};
+$('#b-del').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent=`למחוק ${sel.size} בגדים? לחצי שוב`;return}
+  for(const id of sel){await del('items',id);const u=urls.get(id);if(u){URL.revokeObjectURL(u);urls.delete(id)}}const n=sel.size;$('#bulk').hidden=true;exitSel();await reload();toast(`נמחקו ${n} בגדים`)};
 
 async function shrink(file){
   const url=URL.createObjectURL(file);
