@@ -47,6 +47,10 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 .card{border:0;padding:0;background:var(--card);border-radius:18px;overflow:hidden;cursor:pointer;text-align:start;display:flex;flex-direction:column}
 .card img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:var(--line)}
 .card span{padding:8px 10px 10px;font-weight:600;font-size:14.5px;line-height:1.3}
+.card small{display:block;font-weight:400;color:var(--mute);font-size:13px}
+.here{background:var(--card);border-radius:18px;padding:12px 14px;margin-bottom:14px}
+.here .row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:6px}
+.names .it{display:block}.where{color:var(--acc);font-weight:600}
 .empty{background:var(--card);border-radius:22px;padding:28px 22px;text-align:center}
 .empty h2{font-size:26px;margin-bottom:8px}
 
@@ -97,6 +101,11 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
   <div class="bar">
     <label class="btn">צילום בגד<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
     <label class="btn alt">מהגלריה<input id="gal" type="file" accept="image/*" multiple hidden></label>
+  </div>
+  <div class="here">
+    <strong>מצלמת עכשיו מ:</strong>
+    <div class="row"><select id="place" aria-label="מקום בארון"></select><button id="addplace" class="ghost">+ מקום</button></div>
+    <div id="newplace" class="row" hidden><input id="np" type="text" placeholder="למשל: מדף סוודרים אמצעי"><button id="npok" class="btn">הוספה</button></div>
   </div>
   <div id="prog" aria-live="polite"></div>
   <div id="cats" class="chips"></div>
@@ -167,6 +176,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
   <img id="sh-img" alt="">
   <label class="f" for="sh-name">שם</label><input id="sh-name" type="text">
   <label class="f" for="sh-cat">סוג</label><select id="sh-cat"></select>
+  <label class="f" for="sh-place">איפה בארון</label><select id="sh-place"></select>
   <label class="f" for="sh-notes">הערות</label><textarea id="sh-notes" rows="2"></textarea>
   <p id="sh-tags" class="mute"></p>
   <div class="acts"><button id="sh-save" class="btn">שמירה</button><button id="sh-retag" class="ghost">תיוג אוטומטי מחדש</button><button id="sh-close" class="ghost">סגירה</button><button id="sh-del" class="ghost">מחיקה</button></div>
@@ -268,7 +278,7 @@ function renderCloset(){
   if(!cats.includes(filter))filter='הכל';
   $('#cats').innerHTML=cats.map(c=>`<button class="chip" aria-pressed="${c===filter}" data-c="${esc(c)}">${esc(c)}${c!=='הכל'?` <small>${n[c]}</small>`:''}</button>`).join('');
   const list=filter==='הכל'?items:items.filter(i=>i.category===filter);
-  $('#grid').innerHTML=list.map(i=>`<button class="card" data-id="${esc(i.id)}"><img src="${esc(src(i))}" alt="" loading="lazy"><span>${esc(i.name||i.category)}</span></button>`).join('');
+  $('#grid').innerHTML=list.map(i=>`<button class="card" data-id="${esc(i.id)}"><img src="${esc(src(i))}" alt="" loading="lazy"><span>${esc(i.name||i.category)}${i.place?`<small>${esc(i.place)}</small>`:''}</span></button>`).join('');
   $('#empty').hidden=items.length>0;
 }
 async function reload(){items=(await all('items')).sort((a,b)=>b.created-a.created);looks=(await all('looks')).sort((a,b)=>b.created-a.created);renderCloset();renderFavs();renderPlan()}
@@ -293,7 +303,7 @@ async function addItem(file){
   const photo=await shrink(file);if(!photo)throw new Error('image');
   let t={name:'פריט חדש',category:'לא ממוין'};
   try{t=await tag(photo)}catch(e){tagErr=e}
-  await put('items',{id:newId('i'),photo,...t,created:Date.now()});
+  await put('items',{id:newId('i'),photo,...t,place:pref('place'),created:Date.now()});
 }
 async function addFiles(files){
   if(!files.length)return;let bad=0;tagErr=null;
@@ -308,15 +318,24 @@ function openSheet(id){
   cur=items.find(i=>i.id===id);if(!cur)return;
   $('#sh-img').src=src(cur);$('#sh-name').value=cur.name||'';$('#sh-notes').value=cur.notes||'';
   $('#sh-cat').innerHTML=[...CATS,'לא ממוין'].map(c=>`<option ${c===cur.category?'selected':''}>${esc(c)}</option>`).join('');
+  $('#sh-place').innerHTML=placeOpts(cur.place||'');
   $('#sh-tags').textContent=[...(cur.colors||[]),...(cur.style||[]),cur.warmth?`חום ${cur.warmth}/5`:'',cur.formality?`חגיגיות ${cur.formality}/5`:''].filter(Boolean).join(' · ');
   const d=$('#sh-del');d.textContent='מחיקה';d.dataset.arm='';$('#sheet').hidden=false;
 }
 $('#sh-close').onclick=()=>$('#sheet').hidden=true;
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').hidden=true};
-$('#sh-save').onclick=async()=>{try{await put('items',{...cur,name:$('#sh-name').value.trim().slice(0,60),category:$('#sh-cat').value,notes:$('#sh-notes').value.trim().slice(0,200)});$('#sheet').hidden=true;await reload()}catch(e){toast('השמירה לא הצליחה')}};
+$('#sh-save').onclick=async()=>{try{await put('items',{...cur,name:$('#sh-name').value.trim().slice(0,60),category:$('#sh-cat').value,place:$('#sh-place').value,notes:$('#sh-notes').value.trim().slice(0,200)});$('#sheet').hidden=true;await reload()}catch(e){toast('השמירה לא הצליחה')}};
 $('#sh-retag').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='מתייגת…';try{const t=await tag(cur.photo);await put('items',{...cur,...t});await reload();openSheet(cur.id)}catch(err){aiError(err)}finally{b.disabled=false;b.textContent='תיוג אוטומטי מחדש'}};
 $('#sh-del').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='בטוח? לחצי שוב';return}
   try{await del('items',cur.id);const u=urls.get(cur.id);if(u){URL.revokeObjectURL(u);urls.delete(cur.id)}$('#sheet').hidden=true;await reload()}catch(err){toast('המחיקה לא הצליחה')}};
+
+/* ---------- places in the closet ---------- */
+let places=[];
+const placeOpts=sel=>`<option value="">לא צוין</option>`+[...new Set([...places,sel].filter(Boolean))].map(p=>`<option ${p===sel?'selected':''}>${esc(p)}</option>`).join('');
+function renderPlaces(){$('#place').innerHTML=placeOpts(pref('place'))}
+$('#place').onchange=e=>setPref('place',e.target.value);
+$('#addplace').onclick=()=>{$('#newplace').hidden=!$('#newplace').hidden;if(!$('#newplace').hidden)$('#np').focus()};
+$('#npok').onclick=async()=>{const v=$('#np').value.trim().slice(0,40);if(!v)return;if(!places.includes(v)){places.push(v);await put('kv',places,'places')}setPref('place',v);$('#np').value='';$('#newplace').hidden=true;renderPlaces();toast(`מעכשיו כל בגד חדש יירשם ב„${v}״`)};
 
 /* ---------- styling ---------- */
 const catalog=()=>items.map(i=>`${i.id} | ${i.category} | ${i.name} | צבעים: ${(i.colors||[]).join(', ')} | סגנון: ${(i.style||[]).join(', ')} | חום ${i.warmth}/5 | חגיגיות ${i.formality}/5 | ${i.notes||''}`).join('\n');
@@ -324,7 +343,7 @@ const RULES=`Rules: use ONLY item ids from the closet list. An outfit is normall
 const has=id=>items.some(i=>i.id===id);
 function clean(list){return(Array.isArray(list)?list:[]).map(o=>({title:String(o.title||'לוק'),why:String(o.why||''),tip:String(o.tip||''),item_ids:arr(o.item_ids).filter(has)})).filter(o=>o.item_ids.length)}
 function lookHTML(o,attr){const its=o.item_ids.map(id=>items.find(x=>x.id===id)).filter(Boolean);
-  return `<article class="look"><div class="col n${Math.min(its.length,4)}">${its.slice(0,4).map(x=>`<img src="${esc(src(x))}" alt="${esc(x.name)}">`).join('')}</div><div class="lb">${o.context?`<div class="ctx">${esc(o.context)}</div>`:''}<h3>${esc(o.title)}</h3><p>${esc(o.why)}</p>${o.tip?`<p class="tip">${esc(o.tip)}</p>`:''}<p class="names">${its.map(x=>esc(x.name)).join(' · ')}</p>${attr}</div></article>`}
+  return `<article class="look"><div class="col n${Math.min(its.length,4)}">${its.slice(0,4).map(x=>`<img src="${esc(src(x))}" alt="${esc(x.name)}">`).join('')}</div><div class="lb">${o.context?`<div class="ctx">${esc(o.context)}</div>`:''}<h3>${esc(o.title)}</h3><p>${esc(o.why)}</p>${o.tip?`<p class="tip">${esc(o.tip)}</p>`:''}<p class="names">${its.map(x=>`<span class="it">${esc(x.name)}${x.place?` <b class="where">← ${esc(x.place)}</b>`:''}</span>`).join('')}</p>${attr}</div></article>`}
 function ready(){if(items.length<3){toast('צריך לפחות 3 פריטים בארון');return false}return true}
 async function busy(btn,txt,fn){const old=btn.textContent;btn.disabled=true;btn.textContent=txt;try{await fn()}catch(e){aiError(e)}finally{btn.disabled=false;btn.textContent=old}}
 
@@ -376,6 +395,7 @@ $('#saveset').onclick=e=>{setPref('key',$('#key').value.trim());setPref('city',$
 /* ---------- start ---------- */
 (async()=>{
   try{plan=await kv('plan')||null;await reload()}catch(e){console.error(e);$('#status').textContent='לא ניתן לפתוח את האחסון בטלפון'}
+  try{places=await kv('places')||[]}catch(e){}renderPlaces();
   renderDays();loadWeather(false);
   if(!pref('key'))$('#status').textContent+=' · להצעות צריך מפתח בהגדרות';
 })();
