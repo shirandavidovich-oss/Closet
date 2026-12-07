@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="8">
+<meta name="closet-version" content="9">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -145,6 +145,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.acts .btn{flex:1}
 #toast{position:fixed;bottom:96px;inset-inline:16px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;text-align:center;z-index:10;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.on{opacity:1}
+#sh-brands{margin-top:8px}#sh-brands .chip{min-height:36px;font-size:14px}
 #tryon>div{padding-top:12px}
 .stage{position:relative;height:min(60vh,560px);border-radius:24px;background:radial-gradient(ellipse at 50% 30%,#fff 0,var(--band) 70%);overflow:hidden;margin:8px 0 12px}
 .stage svg{position:absolute;inset:0;width:100%;height:100%}
@@ -341,6 +342,9 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
     <div><label class="f" for="sh-cat">סוג</label><select id="sh-cat"></select></div>
     <div><label class="f" for="sh-placebtn">איפה בארון</label><button id="sh-placebtn" class="pbtn"></button></div>
   </div>
+  <label class="f" for="sh-brand">מותג</label>
+  <input id="sh-brand" type="text" placeholder="למשל: American Eagle" autocomplete="off">
+  <div id="sh-brands" class="chips"></div>
   <label class="f">כמה אני אוהבת אותו</label>
   <div id="sh-love" class="stars"></div>
   <label class="f">לבישות</label>
@@ -545,7 +549,7 @@ function renderCloset(){
   if(!cats.includes(filter))filter='הכל';
   $('#cats').innerHTML=cats.map(c=>`<button class="chip" aria-pressed="${c===filter}" data-c="${esc(c)}">${esc(c)}${c!=='הכל'?` <small>${n[c]}</small>`:''}</button>`).join('');
   const shown=filter==='הכל'?pool:pool.filter(i=>i.category===filter);
-  $('#grid').innerHTML=shown.map(i=>`<button class="card${stOf(i)!=='closet'?' away':''}" data-id="${esc(i.id)}">${i.category==='לא ממוין'?'<b class="tagdot">לתייג</b>':''}${stOf(i)==='laundry'?'<b class="badge b-laundry">בכביסה</b>':stOf(i)==='lent'?`<b class="badge b-lent">אצל ${esc(i.lentTo||'?')}</b>`:''}<img src="${esc(src(i))}" alt="" loading="lazy"><span>${esc(i.name||i.category)}${stOf(i)==='lent'?`<small>הושאל ${esc(heDate(i.lentAt))}</small>`:i.place?`<small>${esc(i.place)}</small>`:''}</span></button>`).join('');
+  $('#grid').innerHTML=shown.map(i=>`<button class="card${stOf(i)!=='closet'?' away':''}" data-id="${esc(i.id)}">${i.category==='לא ממוין'?'<b class="tagdot">לתייג</b>':''}${stOf(i)==='laundry'?'<b class="badge b-laundry">בכביסה</b>':stOf(i)==='lent'?`<b class="badge b-lent">אצל ${esc(i.lentTo||'?')}</b>`:''}<img src="${esc(src(i))}" alt="" loading="lazy"><span>${esc(i.name||i.category)}${stOf(i)==='lent'?`<small>הושאל ${esc(heDate(i.lentAt))}</small>`:(i.brand||i.place)?`<small>${esc([i.brand,i.place].filter(Boolean).join(' · '))}</small>`:''}</span></button>`).join('');
   $('#empty').hidden=items.length>0;$('#seg').hidden=$('#cats').hidden=!items.length;
   if(items.length&&!shown.length)$('#grid').innerHTML=`<p class="mute">${sfilter==='laundry'?'אין כרגע בגדים בכביסה.':sfilter==='lent'?'אין בגדים מושאלים.':'אין כאן בגדים.'}</p>`;
 }
@@ -594,6 +598,7 @@ function openSheet(id){
   $('#sh-warm').innerHTML=WARM.map((w,i)=>`<option value="${i+1}" ${num(cur.warmth)===i+1?'selected':''}>${w}</option>`).join('');
   $('#sh-form').innerHTML=FORM.map((w,i)=>`<option value="${i+1}" ${num(cur.formality)===i+1?'selected':''}>${w}</option>`).join('');
   shStatus=stOf(cur);renderShStatus();$('#sh-lendto').value=cur.lentTo||'';$('#sh-lenddate').value=cur.lentAt?ymd(new Date(cur.lentAt)):ymd(new Date());
+  $('#sh-brand').value=cur.brand||'';renderBrands();
   $('#sh-size').value=cur.size||'';$('#sh-size2').value=cur.size2||'';shFit=cur.fit||'';shLove=+cur.love||0;renderFit();renderLove();renderWear();
   const d=$('#sh-del');d.textContent='מחיקה';d.dataset.arm='';$('#sheet').hidden=false;$('#sheet>div').scrollTop=0;
 }
@@ -601,10 +606,18 @@ function renderShStatus(){$('#sh-status').innerHTML=Object.keys(ST).map(k=>`<but
 $('#sh-status').onclick=e=>{const b=e.target.closest('[data-st]');if(b){shStatus=b.dataset.st;renderShStatus();if(shStatus==='lent')$('#sh-lendto').focus()}};
 $('#sh-close').onclick=()=>$('#sheet').hidden=true;
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').hidden=true};
-$('#sh-save').onclick=async()=>{try{await put('items',{...cur,name:$('#sh-name').value.trim().slice(0,60),category:$('#sh-cat').value,place:shPlace,colors:list($('#sh-colors').value),style:list($('#sh-style').value),warmth:num($('#sh-warm').value),formality:num($('#sh-form').value),notes:$('#sh-notes').value.trim().slice(0,200),status:shStatus,size:$('#sh-size').value.trim().slice(0,12),size2:$('#sh-size2').value.trim().slice(0,12),fit:shFit,love:shLove,lentTo:shStatus==='lent'?$('#sh-lendto').value.trim().slice(0,40):'',lentAt:shStatus==='lent'?(new Date(($('#sh-lenddate').value||ymd(new Date()))+'T12:00').getTime()):0});$('#sheet').hidden=true;await reload()}catch(e){toast('השמירה לא הצליחה')}};
+$('#sh-save').onclick=async()=>{try{await put('items',{...cur,name:$('#sh-name').value.trim().slice(0,60),category:$('#sh-cat').value,place:shPlace,colors:list($('#sh-colors').value),style:list($('#sh-style').value),warmth:num($('#sh-warm').value),formality:num($('#sh-form').value),notes:$('#sh-notes').value.trim().slice(0,200),status:shStatus,brand:$('#sh-brand').value.trim().slice(0,40),size:$('#sh-size').value.trim().slice(0,12),size2:$('#sh-size2').value.trim().slice(0,12),fit:shFit,love:shLove,lentTo:shStatus==='lent'?$('#sh-lendto').value.trim().slice(0,40):'',lentAt:shStatus==='lent'?(new Date(($('#sh-lenddate').value||ymd(new Date()))+'T12:00').getTime()):0});$('#sheet').hidden=true;await reload()}catch(e){toast('השמירה לא הצליחה')}};
 $('#sh-retag').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='מתייגת…';try{const t=await tag(cur.photo);await put('items',{...cur,...t,category:t.category==='לא ממוין'?cur.category:t.category});await reload();openSheet(cur.id)}catch(err){aiError(err)}finally{b.disabled=false;b.textContent='תיוג אוטומטי'}};
 $('#sh-del').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='בטוח? לחצי שוב';return}
   try{await del('items',cur.id);const u=urls.get(cur.id);if(u){URL.revokeObjectURL(u);urls.delete(cur.id)}$('#sheet').hidden=true;await reload()}catch(err){toast('המחיקה לא הצליחה')}};
+
+/* ---------- brands: every brand typed once becomes a choice ---------- */
+function knownBrands(){const n=new Map();items.forEach(i=>{const b=(i.brand||'').trim();if(b){const k=b.toLowerCase();const e=n.get(k)||{b,c:0};e.c++;n.set(k,e)}});return[...n.values()].sort((a,b)=>b.c-a.c).map(e=>e.b)}
+function renderBrands(typing){const cur0=$('#sh-brand').value.trim().toLowerCase(),q=typing?cur0:'',all=knownBrands();
+  const list=all.filter(b=>!q||b.toLowerCase().includes(q)).filter(b=>b.toLowerCase()!==cur0).slice(0,14);
+  $('#sh-brands').innerHTML=list.map(b=>`<button type="button" class="chip" data-b="${esc(b)}">${esc(b)}</button>`).join('')}
+$('#sh-brand').oninput=()=>renderBrands(true);
+$('#sh-brands').onclick=e=>{const b=e.target.closest('[data-b]');if(b){$('#sh-brand').value=b.dataset.b;renderBrands()}};
 
 /* ---------- size, fit, love, wear counts ---------- */
 const FITS=['בול','קצת גדול','גדול עליי','קצת קטן','קטן עליי','אוברסייז בכוונה'];
@@ -745,7 +758,7 @@ $('#sh-try').onclick=()=>{$('#sheet').hidden=true;openTry([cur.id])};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(b){const art=b.closest('.look');openTry(art.dataset.ids.split(','))}});
 
 /* ---------- styling ---------- */
-const catalog=()=>avail().map(i=>{const w=i.worn||[];return`${i.id} | ${i.category} | ${i.name} | צבעים: ${(i.colors||[]).join(', ')} | סגנון: ${(i.style||[]).join(', ')} | חום ${num(i.warmth)}/5 | חגיגיות ${num(i.formality)}/5 | ${i.notes||''} | love ${i.love?i.love+'/5':'?'} | fit: ${i.fit||'?'} | worn: ${wearIn(i,30)} in 30 days, ${w.length} total${w.length?`, last ${daysAgo(w[w.length-1])} days ago`:''}`}).join('\n');
+const catalog=()=>avail().map(i=>{const w=i.worn||[];return`${i.id} | ${i.category} | ${i.name} | צבעים: ${(i.colors||[]).join(', ')} | סגנון: ${(i.style||[]).join(', ')} | חום ${num(i.warmth)}/5 | חגיגיות ${num(i.formality)}/5 | ${i.notes||''}${i.brand?` | brand: ${i.brand}`:''} | love ${i.love?i.love+'/5':'?'} | fit: ${i.fit||'?'} | worn: ${wearIn(i,30)} in 30 days, ${w.length} total${w.length?`, last ${daysAgo(w[w.length-1])} days ago`:''}`}).join('\n');
 const RULES_BASE=`Rules: use ONLY item ids from the closet list. An outfit is normally a top + bottom, or a dress, plus shoes if any exist, plus a layer when cold and a bag/accessory when it helps. Never two items of the same kind unless layering. Avoid items marked as not fitting her (קטן עליי / גדול עליי) unless nothing else works. Don't repeat something she wore in the last 2 days. Write everything in warm, natural Hebrew addressed to a woman (feminine forms). "why" = 1-2 sentences on why it works for the request. "tip" = optional short styling tip (how to wear it, or one item she could add later to complete the look).`;
 const RULES=()=>RULES_BASE+' PREFERENCE DIAL: '+DIALP[dialV()+2];
 const has=id=>items.some(i=>i.id===id);
