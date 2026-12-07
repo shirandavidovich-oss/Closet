@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="21">
+<meta name="closet-version" content="22">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -154,6 +154,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 #ffstage{position:absolute;inset:0 0 86px}
 #ffstage svg{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 50%;will-change:transform}
 #ffstage .zones{pointer-events:none}
+#ffstage .gar{animation:none}
 #ffclose{position:absolute;top:14px;inset-inline-end:14px;width:48px;height:48px;border-radius:50%;border:0;background:var(--bg);box-shadow:var(--sh);font-size:22px;cursor:pointer;z-index:2}
 .ffbar{position:absolute;bottom:18px;inset-inline:0;display:flex;justify-content:center;gap:10px;align-items:center}
 .ffhint{position:absolute;top:22px;inset-inline:70px;text-align:center;color:var(--mute);font-size:14px;font-weight:600}
@@ -964,7 +965,8 @@ let tryIds=[];
 function addTry(id){const it=items.find(x=>x.id===id);if(!it)return;if(tryIds.includes(id)){tryIds=tryIds.filter(x=>x!==id);return}
   const k=kindOf(it).slot;tryIds=tryIds.filter(x=>{const o=items.find(y=>y.id===x);if(!o)return false;const s2=kindOf(o).slot;
     return s2!==k&&!(k==='dress'&&(s2==='top'||s2==='bottom'))&&!((k==='top'||k==='bottom')&&s2==='dress')});tryIds.push(id)}
-async function renderFigure(){
+let figSeq=0;
+async function renderFigure(){const seq=++figSeq;
   const sel0=await Promise.all(tryIds.map(id=>items.find(x=>x.id===id)).filter(Boolean).map(ensureSleeve));
   const pantsOver=sel0.some(x=>kindOf(x).shape==='pants'&&!['skinny','cropped','shorts'].includes(cutOf(x)));
   const pos=x=>{const sl=kindOf(x).slot;return sl==='shoes'&&pantsOver?-1:ORDER.indexOf(sl)};
@@ -1016,6 +1018,7 @@ async function renderFigure(){
     <ellipse data-z="acc" cx="100" cy="50" rx="26" ry="30"/>
    </g>
   </g></svg>`;
+  if(seq!==figSeq)return;
   $('#stage').innerHTML=svg;renderPick();}
 const ZONES={shoes:['נעליים',['shoes']],bottom:['מכנסיים, חצאיות ושמלות',['bottom','dress']],top:['חולצות, סוודרים ושמלות',['top','layer','dress']],coat:['מעילים וז׳קטים',['coat']],acc:['אקססוריז ותיקים',['acc_hat','acc_glasses','acc_earrings','acc_necklace','acc_scarf','acc_belt','acc_gloves','acc_wrist','acc_bag']]};
 let tryZone='';
@@ -1033,8 +1036,8 @@ $('#openroom').onclick=()=>openTry([]);
 let ang=0,spin=0,drag=null;
 function applyAng(){const sv=$('#ffstage svg');if(!sv)return;const c=Math.cos(ang*Math.PI/180),sx=Math.sign(c||1)*(.32+.68*Math.abs(c));
   sv.style.transform=`scaleX(${sx.toFixed(3)})`;sv.classList.toggle('back',c<0)}
-function openFull(){$('#ffstage').innerHTML=$('#stage').innerHTML;ang=0;applyAng();$('#figfull').hidden=false}
-function closeFull(){$('#figfull').hidden=true;cancelAnimationFrame(spin);spin=0;$('#ffspin').textContent='סיבוב אוטומטי'}
+function openFull(){$('#ffstage').innerHTML=$('#stage').innerHTML.replace(/\bid="([^"]+)"/g,'id="ff-$1"').replace(/url\(#([^)]+)\)/g,'url(#ff-$1)');ang=0;applyAng();$('#figfull').hidden=false}
+function closeFull(){$('#figfull').hidden=true;$('#ffstage').innerHTML='';cancelAnimationFrame(spin);spin=0;$('#ffspin').textContent='סיבוב אוטומטי'}
 $('#stagefull').onclick=e=>{e.stopPropagation();openFull()};
 $('#ffclose').onclick=closeFull;
 $('#ffreset').onclick=()=>{ang=0;applyAng()};
