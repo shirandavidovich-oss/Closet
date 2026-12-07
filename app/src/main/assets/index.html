@@ -290,7 +290,7 @@ async function shrink(file){
   try{const im=new Image();im.src=url;await im.decode();
     const r=Math.min(1,1000/Math.max(im.naturalWidth,im.naturalHeight));
     const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*r);c.height=Math.round(im.naturalHeight*r);
-    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
     return await new Promise(res=>c.toBlob(res,'image/jpeg',.85));
   }finally{URL.revokeObjectURL(url)}
 }
