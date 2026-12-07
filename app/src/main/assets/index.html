@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>הארון החכם</title>
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: warm, personal, a gift — a stylist friend, not a store.
+   IDEA: a dressing-room closet: garments on cards, looks pinned as collages.
+   COLOUR/TYPE: white ground, blush band, deep ink, coral accent; Secular One + Assistant. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#141115);--ink:light-dark(#1f1a1e,#f3ecef);--mute:light-dark(#6d6268,#b3a6ad);--band:light-dark(#f4dcd6,#2b1f25);--card:light-dark(#f7f1f0,#211a1e);--line:light-dark(#e8d9d6,#3a2d33);--acc:#e2513b;--acc-ink:#fff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Assistant,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:"Secular One",Assistant,sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+a{color:var(--acc);font-weight:700}
+.btn{background:var(--acc);color:var(--acc-ink);border:0;border-radius:999px;min-height:48px;padding:0 22px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.btn.alt{background:var(--ink);color:var(--bg)}
+.btn[disabled]{opacity:.55}
+.ghost{background:none;border:1.5px solid var(--line);border-radius:999px;min-height:44px;padding:0 16px;cursor:pointer;font-weight:600}
+.chip{border:1.5px solid var(--line);background:var(--bg);border-radius:999px;min-height:40px;padding:0 14px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip small{opacity:.6}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+input[type=text],input[type=password],select,textarea{width:100%;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;min-height:48px;padding:10px 14px;font-size:16px}
+label.f{display:block;font-weight:700;margin:18px 0 8px}
+.wrap{max-width:760px;margin:0 auto;padding:0 max(4vw,16px)}
+.mute{color:var(--mute)}
+.wx{background:var(--card);border-radius:14px;padding:10px 14px;margin-top:10px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.top{background:var(--band);padding:22px 0 20px}
+.top .wrap{display:flex;align-items:center;gap:14px}
+.top h1{font-size:clamp(32px,8vw,46px)}
+.top svg{width:58px;height:44px;flex:none}
+.top .meta{flex:1}
+#status{font-size:14px;margin-top:4px}
+#gear{border:0;background:none;width:48px;height:48px;border-radius:50%;cursor:pointer;flex:none}
+#gear svg{width:26px;height:26px}
+
+.bar{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0 14px}
+#prog{font-weight:600;color:var(--acc);min-height:1.5em}
+#cats{overflow-x:auto;flex-wrap:nowrap;padding-bottom:6px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px}
+.card{border:0;padding:0;background:var(--card);border-radius:18px;overflow:hidden;cursor:pointer;text-align:start;display:flex;flex-direction:column}
+.card img{width:100%;aspect-ratio:3/4;object-fit:cover;display:block;background:var(--line)}
+.card span{padding:8px 10px 10px;font-weight:600;font-size:14.5px;line-height:1.3}
+.empty{background:var(--card);border-radius:22px;padding:28px 22px;text-align:center}
+.empty h2{font-size:26px;margin-bottom:8px}
+
+.panel h2{font-size:30px;margin:24px 0 4px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 100px;gap:10px;align-items:start}
+.check{display:flex;gap:10px;align-items:center;margin-top:18px;font-weight:600;min-height:44px}
+.check input{width:22px;height:22px;accent-color:var(--acc)}
+.go{width:100%;margin:22px 0 8px}
+.look{background:var(--card);border-radius:22px;overflow:hidden;margin:16px 0}
+.col{display:grid;gap:3px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.col.n1{grid-template-columns:1fr}.col.n3 img:first-child{grid-row:span 2;aspect-ratio:auto}
+.col img{width:100%;height:100%;aspect-ratio:1;object-fit:cover;display:block;background:var(--line)}
+.lb{padding:14px 16px 16px}
+.lb h3{font-size:22px;margin-bottom:6px}
+.lb p{margin:0 0 8px}
+.tip{border-inline-start:3px solid var(--acc);padding-inline-start:10px;font-size:15px}
+.names{font-size:14px;color:var(--mute)}
+.ctx{font-size:13.5px;color:var(--mute);margin-bottom:6px}
+.day{border-bottom:1.5px solid var(--line);padding:14px 0}
+.day h3{font-size:19px;margin-bottom:4px}
+.day .fc{font-size:14px;color:var(--mute);margin-bottom:8px}
+.day .row{display:grid;grid-template-columns:130px minmax(0,1fr);gap:8px}
+@media(max-width:420px){.day .row{grid-template-columns:1fr}}
+.steps{padding-inline-start:20px}.steps li{margin-bottom:6px}
+
+.tabs{position:fixed;inset-inline:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1.5px solid var(--line);z-index:5}
+.tabs button{border:0;background:none;min-height:62px;font-weight:700;font-size:15px;cursor:pointer;color:var(--mute);border-top:3px solid transparent}
+.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc)}
+.sheet{position:fixed;inset:0;background:rgb(0 0 0/.45);z-index:9;display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sheet>div{background:var(--bg);width:min(560px,100%);max-height:92vh;overflow:auto;border-radius:24px 24px 0 0;padding:18px 18px 28px}
+.sheet img{width:100%;max-height:44vh;object-fit:contain;border-radius:16px;background:var(--card)}
+.acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.acts .btn{flex:1}
+#toast{position:fixed;bottom:92px;inset-inline:16px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;text-align:center;z-index:10;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.on{opacity:1}
+</style>
+</head>
+<body>
+
+<header class="top"><div class="wrap">
+  <svg viewBox="0 0 64 48" aria-hidden="true"><path d="M32 6a6 6 0 1 1 6 6c-3 0-6 2-6 5v3L5 38a3 3 0 0 0 2 5h50a3 3 0 0 0 2-5L32 20" fill="none" stroke="var(--acc)" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <div class="meta"><h1>הארון החכם</h1><div id="status" class="mute">טוען את הארון…</div></div>
+  <button id="gear" aria-label="הגדרות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+</div></header>
+
+<main>
+<section id="v-closet" class="wrap">
+  <div class="bar">
+    <label class="btn">צילום בגד<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
+    <label class="btn alt">מהגלריה<input id="gal" type="file" accept="image/*" multiple hidden></label>
+  </div>
+  <div id="prog" aria-live="polite"></div>
+  <div id="cats" class="chips"></div>
+  <div id="grid" class="grid"></div>
+  <div id="empty" class="empty" hidden>
+    <h2>הארון עוד ריק</h2>
+    <p class="mute">צלמי כל בגד לבד, על רקע חלק ובאור טוב. מהגלריה אפשר לבחור הרבה תמונות בבת אחת — כל פריט ימוין ויתויג אוטומטית (סוג, צבע, סגנון, כמה הוא מחמם וכמה הוא חגיגי).</p>
+  </div>
+</section>
+
+<section id="v-style" class="wrap panel" hidden>
+  <h2>מה ללבוש?</h2>
+  <p class="mute">בחרי כיוון אחד או כמה ביחד — ההצעות נבנות רק מהבגדים שבארון.</p>
+  <label class="f">מזג אוויר</label>
+  <div class="two"><div id="w-chips" class="chips"></div><input id="temp" type="text" inputmode="numeric" placeholder="מעלות"></div>
+  <div id="wx-today" class="wx" hidden></div>
+  <label class="f" for="event">אירוע / מקום</label>
+  <input id="event" type="text" placeholder="למשל: חתונה בערב, ראיון עבודה, יום בחוף">
+  <label class="f" for="icon">בהשראת הסטייל של…</label>
+  <input id="icon" type="text" placeholder="שחקנית, זמרת, דמות מסדרה">
+  <label class="f">ז׳אנר / תקופה</label>
+  <div id="g-chips" class="chips"></div>
+  <input id="genre" type="text" placeholder="או כתבי משהו אחר" style="margin-top:10px">
+  <label class="check"><input id="trend" type="checkbox"> לפי מה שבאופנה עכשיו</label>
+  <button id="go" class="btn go">הציעי לי 3 שילובים</button>
+  <div id="results"></div>
+</section>
+
+<section id="v-week" class="wrap panel" hidden>
+  <h2>תכנון השבוע</h2>
+  <p class="mute">מלאי מה שידוע (לאן הולכים) — ולכל יום יוצע לוק בלי לחזור על אותם בגדים.</p>
+  <div id="days"></div>
+  <button id="plan" class="btn go">תכנני לי את השבוע</button>
+  <div id="planout"></div>
+</section>
+
+<section id="v-fav" class="wrap panel" hidden>
+  <h2>לוקים שאהבתי</h2>
+  <div id="favs"></div>
+  <p id="nofav" class="mute">עוד אין כאן כלום. כל שילוב שתאהבי — לחצי „שמירה לאהובים״.</p>
+</section>
+
+<section id="v-set" class="wrap panel" hidden>
+  <h2>הגדרות</h2>
+  <label class="f" for="key">מפתח Claude (API key)</label>
+  <input id="key" type="password" placeholder="sk-ant-..." autocomplete="off" dir="ltr">
+  <p class="mute" style="font-size:14.5px">המפתח נשמר רק בטלפון הזה. איך משיגים אותו:</p>
+  <ol class="steps mute" style="font-size:14.5px">
+    <li>נכנסים ל-<a href="https://console.anthropic.com/">console.anthropic.com</a> ונרשמים.</li>
+    <li>ב-Billing מוסיפים קרדיט (5$ מספיקים להרבה מאוד שימוש).</li>
+    <li>ב-API Keys לוחצים Create Key, מעתיקים ומדביקים כאן.</li>
+  </ol>
+  <label class="f" for="city">עיר (לתחזית מזג האוויר)</label>
+  <input id="city" type="text" placeholder="למשל: Tel Aviv או Haifa">
+  <div class="acts"><button id="saveset" class="btn">שמירה ובדיקה</button><button id="closeset" class="ghost">חזרה</button></div>
+  <p id="setmsg" style="font-weight:600"></p>
+</section>
+</main>
+
+<nav class="tabs">
+  <button data-v="closet" aria-current="page">הארון</button>
+  <button data-v="style">שילובים</button>
+  <button data-v="week">השבוע</button>
+  <button data-v="fav">אהובים</button>
+</nav>
+
+<div id="sheet" class="sheet" hidden><div>
+  <img id="sh-img" alt="">
+  <label class="f" for="sh-name">שם</label><input id="sh-name" type="text">
+  <label class="f" for="sh-cat">סוג</label><select id="sh-cat"></select>
+  <label class="f" for="sh-notes">הערות</label><textarea id="sh-notes" rows="2"></textarea>
+  <p id="sh-tags" class="mute"></p>
+  <div class="acts"><button id="sh-save" class="btn">שמירה</button><button id="sh-retag" class="ghost">תיוג אוטומטי מחדש</button><button id="sh-close" class="ghost">סגירה</button><button id="sh-del" class="ghost">מחיקה</button></div>
+</div></div>
+<div id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const CATS=['עליונים','מכנסיים','חצאיות','שמלות','מעילים וז׳קטים','נעליים','תיקים','אקססוריז'];
+const WEATHER=['חם מאוד','חם','נעים','קריר','קר','גשום'];
+const GENRES=['קלאסי','מינימליסטי','בוהו','ראפ / היפ-הופ','שנות ה-80','שנות ה-90','רוק','רומנטי','ספורטיבי-שיקי','פריזאי'];
+const MODELS_FAST=['claude-haiku-5-5','claude-sonnet-5-5'],MODELS_MAIN=['claude-sonnet-5-5','claude-opus-5-5'];
+let items=[],looks=[],plan=null,lastOut=[],lastCtx='',filter='הכל',cur=null,view='closet',forecast=null,city='';
+const urls=new Map();
+const src=it=>{if(!it||!it.photo)return'';let u=urls.get(it.id);if(!u){u=URL.createObjectURL(it.photo);urls.set(it.id,u)}return u};
+const arr=v=>Array.isArray(v)?v.map(String).slice(0,6):[];
+const num=v=>Math.max(1,Math.min(5,Math.round(+v||3)));
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3600)}
+
+/* ---------- storage on the phone (IndexedDB) ---------- */
+const idb=new Promise((res,rej)=>{const r=indexedDB.open('closet',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('items',{keyPath:'id'});d.createObjectStore('looks',{keyPath:'id'});d.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+async function tx(store,mode,fn){const d=await idb;return new Promise((res,rej)=>{const t=d.transaction(store,mode);const r=fn(t.objectStore(store));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
+const all=s=>tx(s,'readonly',st=>st.getAll());
+const put=(s,v,k)=>tx(s,'readwrite',st=>k===undefined?st.put(v):st.put(v,k));
+const del=(s,k)=>tx(s,'readwrite',st=>st.delete(k));
+const kv=k=>tx('kv','readonly',st=>st.get(k));
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+const pref=k=>{try{return window.Native?Native.getPref(k):(localStorage.getItem(k)||'')}catch(e){return''}};
+const setPref=(k,v)=>{try{window.Native?Native.setPref(k,v):localStorage.setItem(k,v)}catch(e){}};
+
+/* ---------- internet (through the app, or fetch in a browser) ---------- */
+let reqN=0;const waits={};
+window.__native=(id,status,text)=>{const w=waits[id];if(w){delete waits[id];w({status,text})}};
+function http(method,url,headers,body){
+  if(window.Native)return new Promise(res=>{const id='r'+(++reqN);waits[id]=res;Native.request(id,method,url,JSON.stringify(headers||{}),body||'')});
+  return fetch(url,{method,headers,body:body||undefined}).then(async r=>({status:r.status,text:await r.text()})).catch(e=>({status:0,text:String(e)}));
+}
+const b64=blob=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]);f.onerror=rej;f.readAsDataURL(blob)});
+async function claude(prompt,{images=[],models=MODELS_MAIN,max=4000}={}){
+  const key=pref('key').trim();if(!key)throw{code:'nokey'};
+  const content=[];for(const b of images)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(b)}});
+  content.push({type:'text',text:prompt});
+  let last;
+  for(const model of models){
+    const r=await http('POST','https://api.anthropic.com/v1/messages',{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},JSON.stringify({model,max_tokens:max,messages:[{role:'user',content}]}));
+    if(r.status===200){const j=JSON.parse(r.text);const t=(j.content||[]).filter(c=>c.type==='text').map(c=>c.text).join('');const m=t.match(/[\[{][\s\S]*[\]}]/);return JSON.parse(m?m[0]:t)}
+    let msg='';try{msg=JSON.parse(r.text).error.message}catch(e){msg=r.text}
+    last={code:r.status===401?'badkey':r.status===429?'rate':r.status===0?'net':'api',message:String(msg||'')};
+    if(!(r.status===404||(r.status===400&&/model/i.test(msg))))break;
+  }
+  throw last;
+}
+function aiError(e){console.error(e);const c=e&&e.code;
+  if(c==='nokey'){toast('כדי לקבל הצעות צריך להדביק מפתח בהגדרות');show('set');return}
+  toast(c==='badkey'?'המפתח לא תקין — בדקי אותו בהגדרות':c==='rate'?'יותר מדי בקשות — נסי שוב בעוד רגע':c==='net'?'אין חיבור לאינטרנט':/credit|balance|billing/i.test(e&&e.message||'')?'נגמר הקרדיט בחשבון Anthropic':'משהו השתבש, נסי שוב')}
+
+/* ---------- weather (Open-Meteo, free) ---------- */
+const wLabel=f=>f.rain>=50?'גשום':f.max>=31?'חם מאוד':f.max>=26?'חם':f.max>=20?'נעים':f.max>=15?'קריר':'קר';
+const wText=f=>`${f.min}°–${f.max}°${f.rain?`, סיכוי לגשם ${f.rain}%`:''}`;
+const today=()=>{const d=new Date();return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`};
+async function loadWeather(force){
+  city=pref('city').trim();if(!city){forecast=null;applyWeather();return false}
+  const c=await kv('forecast').catch(()=>null);
+  if(!force&&c&&c.city===city&&c.day===today()){forecast=c.days;applyWeather();return true}
+  try{
+    const g=JSON.parse((await http('GET',`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=he`)).text);
+    const p=g.results&&g.results[0];if(!p)return false;
+    const d=JSON.parse((await http('GET',`https://api.open-meteo.com/v1/forecast?latitude=${p.latitude}&longitude=${p.longitude}&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7`)).text).daily;
+    forecast=d.time.map((t,i)=>({day:t,max:Math.round(d.temperature_2m_max[i]),min:Math.round(d.temperature_2m_min[i]),rain:Math.round(d.precipitation_probability_max[i]||0)}));
+    await put('kv',{city,day:today(),days:forecast},'forecast');applyWeather();return true;
+  }catch(e){console.warn(e);return false}
+}
+function applyWeather(){
+  const f=forecast&&forecast[0];$('#wx-today').hidden=!f;
+  if(f){$('#wx-today').textContent=`היום ב-${city}: ${wText(f)}`;
+    if(!picked($('#w-chips')).length)$('#w-chips').querySelectorAll('.chip').forEach(b=>b.setAttribute('aria-pressed',b.textContent===wLabel(f)?'true':'false'));
+    if(!$('#temp').value)$('#temp').value=f.max}
+  renderDays();
+}
+
+/* ---------- navigation ---------- */
+function show(v){view=v;document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));if(v==='set'){$('#key').value=pref('key');$('#city').value=pref('city');$('#setmsg').textContent=''}scrollTo(0,0)}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
+$('#gear').onclick=()=>show('set');$('#closeset').onclick=()=>show('closet');
+window.goBack=()=>{if(!$('#sheet').hidden){$('#sheet').hidden=true;return true}if(view!=='closet'){show('closet');return true}return false};
+
+function chips(el,list){el.innerHTML=list.map(x=>`<button type="button" class="chip" aria-pressed="false">${esc(x)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const on=b.getAttribute('aria-pressed')==='true';if(el.dataset.single)el.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',on?'false':'true')}}
+const picked=el=>[...el.querySelectorAll('.chip[aria-pressed=true]')].map(b=>b.textContent);
+$('#w-chips').dataset.single='1';chips($('#w-chips'),WEATHER);chips($('#g-chips'),GENRES);
+
+/* ---------- closet ---------- */
+function renderCloset(){
+  const n={};items.forEach(i=>n[i.category]=(n[i.category]||0)+1);
+  $('#status').textContent=items.length?`${items.length} פריטים בארון`:'מתחילים לצלם';
+  const cats=['הכל',...CATS.filter(c=>n[c]),...(n['לא ממוין']?['לא ממוין']:[])];
+  if(!cats.includes(filter))filter='הכל';
+  $('#cats').innerHTML=cats.map(c=>`<button class="chip" aria-pressed="${c===filter}" data-c="${esc(c)}">${esc(c)}${c!=='הכל'?` <small>${n[c]}</small>`:''}</button>`).join('');
+  const list=filter==='הכל'?items:items.filter(i=>i.category===filter);
+  $('#grid').innerHTML=list.map(i=>`<button class="card" data-id="${esc(i.id)}"><img src="${esc(src(i))}" alt="" loading="lazy"><span>${esc(i.name||i.category)}</span></button>`).join('');
+  $('#empty').hidden=items.length>0;
+}
+async function reload(){items=(await all('items')).sort((a,b)=>b.created-a.created);looks=(await all('looks')).sort((a,b)=>b.created-a.created);renderCloset();renderFavs();renderPlan()}
+$('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(b){filter=b.dataset.c;renderCloset()}};
+$('#grid').onclick=e=>{const b=e.target.closest('.card');if(b)openSheet(b.dataset.id)};
+
+async function shrink(file){
+  const url=URL.createObjectURL(file);
+  try{const im=new Image();im.src=url;await im.decode();
+    const r=Math.min(1,1000/Math.max(im.naturalWidth,im.naturalHeight));
+    const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*r);c.height=Math.round(im.naturalHeight*r);
+    c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+    return await new Promise(res=>c.toBlob(res,'image/jpeg',.85));
+  }finally{URL.revokeObjectURL(url)}
+}
+const TAG=`You are tagging one clothing item from a photo for a wardrobe app. Reply with JSON only, values in Hebrew:
+{"name":"short Hebrew name, 2-4 words, e.g. חולצת פשתן לבנה","category":"exactly one of: ${CATS.join(' / ')}","colors":["main colors"],"style":["2-4 style words, e.g. קז׳ואל, ערב, ספורטיבי, בוהו, וינטג׳"],"season":["קיץ/חורף/מעבר"],"warmth":1-5 (1=very light, 5=very warm),"formality":1-5 (1=home/sport, 5=gala),"notes":"one short line: material, cut, pattern"}`;
+async function tag(blob){const t=await claude(TAG,{images:[blob],models:MODELS_FAST,max:600})||{};
+  return{name:String(t.name||'פריט חדש').slice(0,60),category:CATS.includes(t.category)?t.category:'לא ממוין',colors:arr(t.colors),style:arr(t.style),season:arr(t.season),warmth:num(t.warmth),formality:num(t.formality),notes:String(t.notes||'').slice(0,200)}}
+let tagErr=null;
+async function addItem(file){
+  const photo=await shrink(file);if(!photo)throw new Error('image');
+  let t={name:'פריט חדש',category:'לא ממוין'};
+  try{t=await tag(photo)}catch(e){tagErr=e}
+  await put('items',{id:newId('i'),photo,...t,created:Date.now()});
+}
+async function addFiles(files){
+  if(!files.length)return;let bad=0;tagErr=null;
+  for(let k=0;k<files.length;k++){$('#prog').textContent=files.length>1?`מוסיפה ומתייגת פריט ${k+1} מתוך ${files.length}…`:'מוסיפה ומתייגת…';try{await addItem(files[k])}catch(err){console.error(err);bad++}}
+  $('#prog').textContent='';await reload();
+  if(tagErr)aiError(tagErr);else if(bad)toast(`${bad} תמונות לא נשמרו`);else toast('נוסף לארון ✓');
+}
+$('#cam').onchange=e=>{const f=[...e.target.files];e.target.value='';addFiles(f)};
+$('#gal').onchange=e=>{const f=[...e.target.files];e.target.value='';addFiles(f)};
+
+function openSheet(id){
+  cur=items.find(i=>i.id===id);if(!cur)return;
+  $('#sh-img').src=src(cur);$('#sh-name').value=cur.name||'';$('#sh-notes').value=cur.notes||'';
+  $('#sh-cat').innerHTML=[...CATS,'לא ממוין'].map(c=>`<option ${c===cur.category?'selected':''}>${esc(c)}</option>`).join('');
+  $('#sh-tags').textContent=[...(cur.colors||[]),...(cur.style||[]),cur.warmth?`חום ${cur.warmth}/5`:'',cur.formality?`חגיגיות ${cur.formality}/5`:''].filter(Boolean).join(' · ');
+  const d=$('#sh-del');d.textContent='מחיקה';d.dataset.arm='';$('#sheet').hidden=false;
+}
+$('#sh-close').onclick=()=>$('#sheet').hidden=true;
+$('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').hidden=true};
+$('#sh-save').onclick=async()=>{try{await put('items',{...cur,name:$('#sh-name').value.trim().slice(0,60),category:$('#sh-cat').value,notes:$('#sh-notes').value.trim().slice(0,200)});$('#sheet').hidden=true;await reload()}catch(e){toast('השמירה לא הצליחה')}};
+$('#sh-retag').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='מתייגת…';try{const t=await tag(cur.photo);await put('items',{...cur,...t});await reload();openSheet(cur.id)}catch(err){aiError(err)}finally{b.disabled=false;b.textContent='תיוג אוטומטי מחדש'}};
+$('#sh-del').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='בטוח? לחצי שוב';return}
+  try{await del('items',cur.id);const u=urls.get(cur.id);if(u){URL.revokeObjectURL(u);urls.delete(cur.id)}$('#sheet').hidden=true;await reload()}catch(err){toast('המחיקה לא הצליחה')}};
+
+/* ---------- styling ---------- */
+const catalog=()=>items.map(i=>`${i.id} | ${i.category} | ${i.name} | צבעים: ${(i.colors||[]).join(', ')} | סגנון: ${(i.style||[]).join(', ')} | חום ${i.warmth}/5 | חגיגיות ${i.formality}/5 | ${i.notes||''}`).join('\n');
+const RULES=`Rules: use ONLY item ids from the closet list. An outfit is normally a top + bottom, or a dress, plus shoes if any exist, plus a layer when cold and a bag/accessory when it helps. Never two items of the same kind unless layering. Write everything in warm, natural Hebrew addressed to a woman (feminine forms). "why" = 1-2 sentences on why it works for the request. "tip" = optional short styling tip (how to wear it, or one item she could add later to complete the look).`;
+const has=id=>items.some(i=>i.id===id);
+function clean(list){return(Array.isArray(list)?list:[]).map(o=>({title:String(o.title||'לוק'),why:String(o.why||''),tip:String(o.tip||''),item_ids:arr(o.item_ids).filter(has)})).filter(o=>o.item_ids.length)}
+function lookHTML(o,attr){const its=o.item_ids.map(id=>items.find(x=>x.id===id)).filter(Boolean);
+  return `<article class="look"><div class="col n${Math.min(its.length,4)}">${its.slice(0,4).map(x=>`<img src="${esc(src(x))}" alt="${esc(x.name)}">`).join('')}</div><div class="lb">${o.context?`<div class="ctx">${esc(o.context)}</div>`:''}<h3>${esc(o.title)}</h3><p>${esc(o.why)}</p>${o.tip?`<p class="tip">${esc(o.tip)}</p>`:''}<p class="names">${its.map(x=>esc(x.name)).join(' · ')}</p>${attr}</div></article>`}
+function ready(){if(items.length<3){toast('צריך לפחות 3 פריטים בארון');return false}return true}
+async function busy(btn,txt,fn){const old=btn.textContent;btn.disabled=true;btn.textContent=txt;try{await fn()}catch(e){aiError(e)}finally{btn.disabled=false;btn.textContent=old}}
+
+$('#go').onclick=e=>{if(!ready())return;
+  const w=picked($('#w-chips'))[0]||'',tp=$('#temp').value.trim(),ev=$('#event').value.trim(),ic=$('#icon').value.trim(),g=[...picked($('#g-chips')),$('#genre').value.trim()].filter(Boolean).join(', '),tr=$('#trend').checked;
+  const parts=[];if(w||tp)parts.push(`מזג אוויר: ${w}${tp?` (${tp}°)`:''}`);if(ev)parts.push(`אירוע: ${ev}`);if(ic)parts.push(`בהשראת הסטייל של: ${ic}`);if(g)parts.push(`ז׳אנר/תקופה: ${g}`);if(tr)parts.push(`לפי טרנדים עכשוויים (${new Date().toLocaleDateString('he-IL',{month:'long',year:'numeric'})})`);
+  if(!parts.length){toast('בחרי לפחות כיוון אחד');return}
+  lastCtx=parts.join(' · ');
+  busy(e.currentTarget,'הסטייליסטית חושבת…',async()=>{
+    const r=await claude(`You are a personal stylist building outfits ONLY from her own closet.\n\nCLOSET (id | type | name | colors | style | warmth | formality | notes):\n${catalog()}\n\nREQUEST:\n${parts.join('\n')}\n\nIf a celebrity or genre is named, capture its signature vibe with what she owns and say what defines that style in "why". ${RULES}\nReturn JSON only: {"outfits":[{"title":"","item_ids":[],"why":"","tip":""}]} with 3 different outfits.`);
+    lastOut=clean(r&&r.outfits);
+    $('#results').innerHTML=lastOut.length?lastOut.map((o,i)=>lookHTML(o,`<button class="ghost" data-save="${i}">♡ שמירה לאהובים</button>`)).join(''):'<p class="mute">לא נמצאו שילובים מתאימים. נסי כיוון אחר או הוסיפי עוד בגדים.</p>';
+  });
+};
+$('#results').onclick=async e=>{const b=e.target.closest('[data-save]');if(!b)return;const o=lastOut[+b.dataset.save];
+  try{await put('looks',{id:newId('l'),...o,context:lastCtx,created:Date.now()});b.textContent='♥ נשמר';b.disabled=true;await reload()}catch(err){toast('השמירה לא הצליחה')}};
+
+/* ---------- week ---------- */
+const dayLabel=k=>{const d=new Date();d.setDate(d.getDate()+k);return(k===0?'היום, ':k===1?'מחר, ':'')+d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'})};
+function renderDays(){
+  const keep=[...Array(7)].map((_,k)=>({w:$('#dw'+k)&&$('#dw'+k).value,e:$('#de'+k)?$('#de'+k).value:''}));
+  $('#days').innerHTML=[...Array(7)].map((_,k)=>{const f=forecast&&forecast[k];return`<div class="day"><h3>${esc(dayLabel(k))}</h3>${f?`<div class="fc">${esc(wText(f))}</div>`:''}<div class="row"><select id="dw${k}" aria-label="מזג אוויר"><option value="">מזג אוויר</option>${WEATHER.map(w=>`<option>${esc(w)}</option>`).join('')}</select><input id="de${k}" type="text" placeholder="לאן? עבודה, ערב בחוץ, בית…"></div></div>`}).join('');
+  keep.forEach((v,k)=>{const f=forecast&&forecast[k];$('#dw'+k).value=v.w||(f?wLabel(f):'');$('#de'+k).value=v.e||''});
+}
+function renderPlan(){const ds=plan&&Array.isArray(plan.days)?plan.days:[];
+  $('#planout').innerHTML=ds.length?`<h2 style="font-size:26px;margin-top:26px">התוכנית</h2>`+ds.map(d=>lookHTML({...d,item_ids:arr(d.item_ids).filter(has),context:[d.label,d.weather,d.occasion].filter(Boolean).join(' · ')},'')).join(''):''}
+$('#plan').onclick=e=>{if(!ready())return;
+  const req=[...Array(7)].map((_,k)=>{const f=forecast&&forecast[k];return{label:dayLabel(k),weather:$('#dw'+k).value,temps:f?wText(f):'',occasion:$('#de'+k).value.trim()}});
+  busy(e.currentTarget,'מתכננת את השבוע…',async()=>{
+    const r=await claude(`You are a personal stylist planning a week of outfits ONLY from her own closet.\n\nCLOSET (id | type | name | colors | style | warmth | formality | notes):\n${catalog()}\n\nDAYS:\n${req.map((d,k)=>`${k}: ${d.label} | weather: ${d.weather||'unknown, assume typical Israeli weather for the season'} ${d.temps} | plans: ${d.occasion||'regular day'}`).join('\n')}\n\nOne outfit per day. Avoid repeating the same top, bottom or dress within the week when the closet allows; shoes and bags may repeat. ${RULES}\nReturn JSON only: {"days":[{"day":0,"title":"","item_ids":[],"why":"","tip":""}]} for all 7 days.`,{max:6000});
+    const out=(r&&Array.isArray(r.days)?r.days:[]).map(d=>{const k=+d.day||0;const c=clean([d])[0];return c&&req[k]?{label:req[k].label,weather:[req[k].weather,req[k].temps].filter(Boolean).join(' '),occasion:req[k].occasion,...c}:null}).filter(Boolean);
+    if(!out.length){toast('לא התקבלה תוכנית, נסי שוב');return}
+    plan={days:out,created:Date.now()};await put('kv',plan,'plan');renderPlan();
+  });
+};
+
+/* ---------- favorites ---------- */
+function renderFavs(){$('#nofav').hidden=looks.length>0;$('#favs').innerHTML=looks.map(o=>lookHTML({...o,item_ids:arr(o.item_ids).filter(has)},`<button class="ghost" data-del="${esc(o.id)}">הסרה</button>`)).join('')}
+$('#favs').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b)return;try{await del('looks',b.dataset.del);await reload()}catch(err){toast('לא הצליח')}};
+
+/* ---------- settings ---------- */
+$('#saveset').onclick=e=>{setPref('key',$('#key').value.trim());setPref('city',$('#city').value.trim());const m=$('#setmsg');
+  busy(e.currentTarget,'בודקת…',async()=>{const msgs=[];
+    if(pref('key')){try{await claude('Reply with JSON only: {"ok":true}',{models:MODELS_FAST,max:20});msgs.push('✓ המפתח עובד')}catch(err){msgs.push(err.code==='badkey'?'✗ המפתח לא תקין':err.code==='net'?'✗ אין חיבור לאינטרנט':'✗ '+(err.message||'בעיה במפתח'))}}else msgs.push('אין מפתח — ההצעות לא יעבדו');
+    if(pref('city'))msgs.push(await loadWeather(true)?'✓ התחזית נטענה':'✗ לא מצאתי את העיר — נסי באנגלית');
+    m.textContent=msgs.join(' · ');
+  })};
+
+/* ---------- start ---------- */
+(async()=>{
+  try{plan=await kv('plan')||null;await reload()}catch(e){console.error(e);$('#status').textContent='לא ניתן לפתוח את האחסון בטלפון'}
+  renderDays();loadWeather(false);
+  if(!pref('key'))$('#status').textContent+=' · להצעות צריך מפתח בהגדרות';
+})();
+}
+</script>
+</body>
+</html>
