@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="20">
+<meta name="closet-version" content="21">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -978,8 +978,10 @@ async function renderFigure(){
   its.forEach((it,n)=>{const k=kindOf(it),bb=BB[k.shape];
     if(bb){const b=boxes.get(it.id)||{x0:0,y0:0,x1:1,y1:1},[X,Y,W,H]=bb,iw=W/(b.x1-b.x0),ih=H/(b.y1-b.y0);
       defs+=`<pattern id="pt${n}" patternUnits="userSpaceOnUse" x="${X}" y="${Y}" width="${W}" height="${H}"><image href="${esc(src(it))}" x="${(-b.x0*iw).toFixed(1)}" y="${(-b.y0*ih).toFixed(1)}" width="${iw.toFixed(1)}" height="${ih.toFixed(1)}" preserveAspectRatio="none" filter="url(#nowhite)"/></pattern>`}
-    else if(k.slot==='shoes'){const b=boxes.get(it.id)||{x0:0,y0:0,x1:1,y1:1},mid=(b.x0+b.x1)/2,cw=mid-b.x0,ch=b.y1-b.y0;
-      [['a',b.x0],['b',mid]].forEach(([h,x0])=>defs+=`<pattern id="pt${n}${h}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${esc(src(it))}" x="${(-x0/cw).toFixed(3)}" y="${(-b.y0/ch).toFixed(3)}" width="${(1/cw).toFixed(3)}" height="${(1/ch).toFixed(3)}" preserveAspectRatio="none" filter="url(#nowhite)"/></pattern>`)}
+    else if(k.slot==='shoes'){const b=boxes.get(it.id)||{x0:0,y0:0,x1:1,y1:1},mid=(b.x0+b.x1)/2,cw=mid-b.x0,ch=b.y1-b.y0,fh=['boots','ankle'].includes(shoeOf(it))?ch:ch*.62;
+      // shoes are photographed from above, toe at the top: seen from the front the toe is nearest (bottom) and sides swap, so each half is turned 180°.
+      // the viewer's left foot is her right foot, so it takes the right half of the photo (the right shoe).
+      [['a',mid],['b',b.x0]].forEach(([h,x0])=>defs+=`<pattern id="pt${n}${h}" patternContentUnits="objectBoundingBox" width="1" height="1"><g transform="translate(1,1) scale(-1,-1)"><image href="${esc(src(it))}" x="${(-x0/cw).toFixed(3)}" y="${(-b.y0/fh).toFixed(3)}" width="${(1/cw).toFixed(3)}" height="${(1/fh).toFixed(3)}" preserveAspectRatio="none" filter="url(#nowhite)"/></g></pattern>`)}
     else defs+=`<pattern id="pt${n}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${esc(src(it))}" x="-.45" y="-.45" width="1.9" height="1.9" preserveAspectRatio="xMidYMid slice" filter="url(#nowhite)"/></pattern>`;
     const piece=`<g class="gar" style="animation-delay:${.08+n*.12}s">`+garPaths(it,k).map((d,q)=>`<path d="${d}" fill="${cols[n]}"/><path d="${d}" fill="url(#pt${n}${k.slot==='shoes'?(q%2?'b':'a'):''})" opacity=".82"/><path d="${d}" fill="url(#shade)" stroke="rgb(0 0 0/.22)" stroke-width=".9"/>`).join('')+(k.slot==='shoes'&&SOLE[shoeOf(it)]?pair(SOLE[shoeOf(it)]).map(d=>`<path d="${d}" fill="#f3efe9" stroke="rgb(0 0 0/.2)" stroke-width=".6"/>`).join(''):'')+(EXTRA[k.shape]||'')+(ACCX[k.shape]||'')+'</g>';if(POST.includes(k.slot))post+=piece;else gar+=piece});
   const leg='M68,206 C64,260 69,300 69,340 C69,380 68,410 68,430 L82,430 C83,400 87,362 89,332 C93,292 100,252 100,224 Z';
