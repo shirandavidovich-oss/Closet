@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="17">
+<meta name="closet-version" content="18">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -145,6 +145,17 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.acts .btn{flex:1}
 #toast{position:fixed;bottom:96px;inset-inline:16px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;text-align:center;z-index:10;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.on{opacity:1}
+.hairfull{display:none}.back .face{display:none}.back .hairfull{display:inline}
+.stage{cursor:zoom-in}
+#stagefull{position:absolute;top:10px;inset-inline-start:10px;z-index:2;width:42px;height:42px;border-radius:50%;border:0;background:rgb(255 255 255/.85);box-shadow:var(--sh);cursor:pointer;display:grid;place-items:center}
+#stagefull svg{width:20px;height:20px}
+#figfull{position:fixed;inset:0;z-index:13;background:radial-gradient(ellipse at 50% 35%,#fff 0,var(--band) 75%);touch-action:none;overflow:hidden}
+#ffstage{position:absolute;inset:0 0 86px}
+#ffstage svg{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 50%;will-change:transform}
+#ffstage .zones{pointer-events:none}
+#ffclose{position:absolute;top:14px;inset-inline-end:14px;width:48px;height:48px;border-radius:50%;border:0;background:var(--bg);box-shadow:var(--sh);font-size:22px;cursor:pointer;z-index:2}
+.ffbar{position:absolute;bottom:18px;inset-inline:0;display:flex;justify-content:center;gap:10px;align-items:center}
+.ffhint{position:absolute;top:22px;inset-inline:70px;text-align:center;color:var(--mute);font-size:14px;font-weight:600}
 #openroom{width:100%;margin:-4px 0 14px;background:var(--plum);color:var(--bg);box-shadow:none}
 .zones path,.zones ellipse,.zones rect{fill:transparent;cursor:pointer}
 .zones .flash{animation:zflash .7s ease-out}
@@ -169,7 +180,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 #sh-brands{margin-top:8px}#sh-brands .chip{min-height:36px;font-size:14px}
 #tryon>div{padding-top:12px}
 .stage{position:relative;height:min(60vh,560px);border-radius:24px;background:radial-gradient(ellipse at 50% 30%,#fff 0,var(--band) 70%);overflow:hidden;margin:8px 0 12px}
-.stage svg{position:absolute;inset:0;width:100%;height:100%}
+#stage svg{position:absolute;inset:0;width:100%;height:100%}
 .fig{transform-box:fill-box;transform-origin:50% 96%;animation:idle 4.5s ease-in-out infinite}
 @keyframes idle{0%,100%{transform:rotate(-.7deg)}50%{transform:rotate(.7deg) translateY(-1.5px)}}
 .hairb{transform-box:fill-box;transform-origin:50% 0;animation:hair 3.2s ease-in-out infinite}
@@ -408,6 +419,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
   <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px"><input id="np" type="text" placeholder="מקום אחר…"><button id="npok" class="btn">הוספה</button></div>
   <div class="acts"><button id="map-none" class="ghost">ללא מקום</button><button id="map-close" class="ghost">סגירה</button></div>
 </div></div>
+<div id="figfull" hidden><div id="ffstage"></div><div class="ffhint">גררי ימינה ושמאלה כדי לסובב</div><button id="ffclose" aria-label="סגירה">✕</button><div class="ffbar"><button id="ffspin" class="btn">סיבוב אוטומטי</button><button id="ffreset" class="ghost" style="background:var(--bg)">מלפנים</button></div></div>
 <div id="viewer" hidden><img id="vimg" alt=""><button id="vclose" aria-label="סגירה">✕</button><div class="vhint" id="vhint">לחיצה — זום · גרירה — הזזה · שתי אצבעות — הגדלה</div></div>
 <div id="selbar" hidden><span id="selcount"></span><span style="display:flex;gap:6px;justify-content:flex-end"><button id="selall" class="ghost">הכל</button><button id="selx" class="ghost">ביטול</button></span><button id="seledit" class="btn">עריכה משותפת</button></div>
 <div id="bulk" class="sheet" hidden><div>
@@ -439,7 +451,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 <div id="tryon" class="sheet" hidden><div>
   <h3 style="font-size:22px">חדר ההלבשה</h3>
   <p class="tryhint">לחצי על הדמות: כפות הרגליים — נעליים · הרגליים — מכנסיים וחצאיות · הגוף — חולצות וסוודרים · הידיים — מעילים · הפנים — אקססוריז. לחיצה על בגד מלבישה או מורידה אותו.</p>
-  <div class="stage" id="stage"></div>
+  <div class="stage" id="stagewrap" style="position:relative"><button id="stagefull" aria-label="מסך מלא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><div id="stage" style="position:absolute;inset:0"></div></div>
   <div class="zbar"><strong id="tro-zt">כל הבגדים</strong><button id="tro-zall" class="chip" hidden>הצגת הכל</button></div>
   <div class="tstrip" id="tro-pick"></div>
   <div class="acts"><button id="tro-clear" class="ghost">רק הלבשה תחתונה</button><button id="tro-close" class="ghost">סגירה</button></div>
@@ -539,7 +551,7 @@ function applyWeather(){
 function show(v){view=v;document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));if(v==='set'){$('#key').value=pref('key');$('#city').value=pref('city');$('#autotag').checked=pref('autotag')!=='off';$('#setmsg').textContent='';renderTypes()}scrollTo(0,0)}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('#gear').onclick=()=>show('set');$('#closeset').onclick=()=>show('closet');
-window.goBack=()=>{if(!$('#bulk').hidden){$('#bulk').hidden=true;return true}if(selMode){exitSel();return true}if(!$('#tryon').hidden){$('#tryon').hidden=true;return true}if(!$('#viewer').hidden){closeViewer();return true}if(!$('#mapsheet').hidden){$('#mapsheet').hidden=true;return true}if(!$('#sheet').hidden){closeSheet();return true}if(view!=='closet'){show('closet');return true}return false};
+window.goBack=()=>{if(!$('#figfull').hidden){closeFull();return true}if(!$('#bulk').hidden){$('#bulk').hidden=true;return true}if(selMode){exitSel();return true}if(!$('#tryon').hidden){$('#tryon').hidden=true;return true}if(!$('#viewer').hidden){closeViewer();return true}if(!$('#mapsheet').hidden){$('#mapsheet').hidden=true;return true}if(!$('#sheet').hidden){closeSheet();return true}if(view!=='closet'){show('closet');return true}return false};
 
 function chips(el,list){el.innerHTML=list.map(x=>`<button type="button" class="chip" aria-pressed="false">${esc(x)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const on=b.getAttribute('aria-pressed')==='true';if(el.dataset.single)el.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',on?'false':'true')}}
 const picked=el=>[...el.querySelectorAll('.chip[aria-pressed=true]')].map(b=>b.textContent);
@@ -969,11 +981,12 @@ async function renderFigure(){
    ${gar}
    ${pair('M50,222 C46,226 46,236 50,240 C54,242 57,236 57,230 Z').map(d=>`<path d="${d}" fill="${SKIN}"/>`).join('')}
    <ellipse cx="100" cy="50" rx="17" ry="21" fill="${SKIN}"/>
-   <path d="M89,53 Q93,50.5 97,53 M103,53 Q107,50.5 111,53" fill="none" stroke="#6b4a3a" stroke-width="1.4" stroke-linecap="round"/>
+   <g class="face"><path d="M89,53 Q93,50.5 97,53 M103,53 Q107,50.5 111,53" fill="none" stroke="#6b4a3a" stroke-width="1.4" stroke-linecap="round"/>
    <path d="M95,62 Q100,65.5 105,62" fill="none" stroke="#c0675c" stroke-width="1.6" stroke-linecap="round"/>
-   <circle cx="88" cy="59" r="3" fill="#f0a4a0" opacity=".45"/><circle cx="112" cy="59" r="3" fill="#f0a4a0" opacity=".45"/>
+   <circle cx="88" cy="59" r="3" fill="#f0a4a0" opacity=".45"/><circle cx="112" cy="59" r="3" fill="#f0a4a0" opacity=".45"/></g>
    <path d="M100,28 C83,28 79,40 81,54 C89,42 104,37 120,50 C121,37 115,28 100,28 Z" fill="url(#hair)"/>
    ${pair('M82,44 C77,60 79,82 83,96 L88,93 C85,78 85,60 88,48 Z').map(d=>`<path d="${d}" fill="${HAIR}"/>`).join('')}
+   <path class="hairfull" d="M100,27 C78,27 76,44 78,62 C80,80 80,96 84,104 L116,104 C120,96 120,80 122,62 C124,44 122,27 100,27 Z" fill="url(#hair)"/>
    ${post}
    <g class="zones">
     <rect data-z="bottom" x="50" y="200" width="100" height="218"/>
@@ -993,9 +1006,24 @@ function renderPick(){
   $('#tro-pick').innerHTML=shown.length?shown.sort((a,b)=>(tryIds.includes(b.id)-tryIds.includes(a.id))).map(i=>`<button class="tthumb" data-t="${esc(i.id)}" aria-pressed="${tryIds.includes(i.id)}"><img src="${esc(src(i))}" alt=""><span>${esc(i.name)}</span></button>`).join(''):`<div class="zempty">${tryZone?`עוד אין ${esc(ZONES[tryZone][0])} בארון.`:'הארון ריק — צלמי כמה בגדים קודם.'}</div>`;
   $('#tro-pick').scrollLeft=0;
 }
-$('#stage').addEventListener('click',e=>{const z=e.target.closest('[data-z]');if(!z)return;tryZone=z.dataset.z;z.classList.remove('flash');void z.getBBox();z.classList.add('flash');renderPick()});
+$('#stage').addEventListener('click',e=>{const z=e.target.closest('[data-z]');if(!z){openFull();return}tryZone=z.dataset.z;z.classList.remove('flash');void z.getBBox();z.classList.add('flash');renderPick()});
 $('#tro-zall').onclick=()=>{tryZone='';renderPick()};
 $('#openroom').onclick=()=>openTry([]);
+/* ---------- full screen figure with a turntable rotation ---------- */
+let ang=0,spin=0,drag=null;
+function applyAng(){const sv=$('#ffstage svg');if(!sv)return;const c=Math.cos(ang*Math.PI/180),sx=Math.sign(c||1)*(.32+.68*Math.abs(c));
+  sv.style.transform=`scaleX(${sx.toFixed(3)})`;sv.classList.toggle('back',c<0)}
+function openFull(){$('#ffstage').innerHTML=$('#stage').innerHTML;ang=0;applyAng();$('#figfull').hidden=false}
+function closeFull(){$('#figfull').hidden=true;cancelAnimationFrame(spin);spin=0;$('#ffspin').textContent='סיבוב אוטומטי'}
+$('#stagefull').onclick=e=>{e.stopPropagation();openFull()};
+$('#ffclose').onclick=closeFull;
+$('#ffreset').onclick=()=>{ang=0;applyAng()};
+$('#ffspin').onclick=()=>{if(spin){cancelAnimationFrame(spin);spin=0;$('#ffspin').textContent='סיבוב אוטומטי';return}
+  $('#ffspin').textContent='עצירה';let last=performance.now();const step=t=>{ang=(ang+(t-last)*.06)%360;last=t;applyAng();spin=requestAnimationFrame(step)};spin=requestAnimationFrame(step)};
+const FF=$('#ffstage');
+FF.addEventListener('pointerdown',e=>{FF.setPointerCapture(e.pointerId);drag={x:e.clientX,a:ang};if(spin){cancelAnimationFrame(spin);spin=0;$('#ffspin').textContent='סיבוב אוטומטי'}});
+FF.addEventListener('pointermove',e=>{if(!drag)return;ang=drag.a+(e.clientX-drag.x)*.7;applyAng()});
+FF.addEventListener('pointerup',()=>drag=null);FF.addEventListener('pointercancel',()=>drag=null);
 function __unused(){
 }
 function openTry(ids){tryIds=[];tryZone='';ids.forEach(addTry);$('#tryon').hidden=false;$('#tryon>div').scrollTop=0;renderFigure()}
