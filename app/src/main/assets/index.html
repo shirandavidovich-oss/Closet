@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="9">
+<meta name="closet-version" content="10">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -354,6 +354,8 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
     <div><label class="f" for="sh-size">מידה על התווית</label><input id="sh-size" type="text" placeholder="למשל: M או 38"></div>
     <div><label class="f" for="sh-size2">מידה לדעתי</label><input id="sh-size2" type="text" placeholder="למשל: L"></div>
   </div>
+  <label class="f">שרוולים</label>
+  <div id="sh-sleeve" class="chips"></div>
   <label class="f">איך הוא יושב עליי</label>
   <div id="sh-fit" class="chips"></div>
   <label class="f">מצב</label>
@@ -569,9 +571,9 @@ async function shrink(file){
   }finally{URL.revokeObjectURL(url)}
 }
 const TAG=()=>`You are tagging one clothing item from a photo for a wardrobe app. Reply with JSON only, values in Hebrew:
-{"name":"short Hebrew name, 2-4 words, e.g. חולצת פשתן לבנה","category":"exactly one of: ${types.join(' / ')}","colors":["main colors"],"style":["2-4 style words, e.g. קז׳ואל, ערב, ספורטיבי, בוהו, וינטג׳"],"season":["קיץ/חורף/מעבר"],"warmth":1-5 (1=very light, 5=very warm),"formality":1-5 (1=home/sport, 5=gala),"notes":"one short line: material, cut, pattern"}`;
+{"name":"short Hebrew name, 2-4 words, e.g. חולצת פשתן לבנה","category":"exactly one of: ${types.join(' / ')}","colors":["main colors"],"style":["2-4 style words, e.g. קז׳ואל, ערב, ספורטיבי, בוהו, וינטג׳"],"season":["קיץ/חורף/מעבר"],"warmth":1-5 (1=very light, 5=very warm),"formality":1-5 (1=home/sport, 5=gala),"sleeve":"none|short|three|long (sleeve length; for tops, shirts, sweaters, dresses, coats)","notes":"one short line: material, cut, pattern"}`;
 async function tag(blob){const t=await claude(TAG(),{images:[blob],models:MODELS_FAST,max:600})||{};
-  return{name:String(t.name||'פריט חדש').slice(0,60),category:types.includes(t.category)?t.category:'לא ממוין',colors:arr(t.colors),style:arr(t.style),season:arr(t.season),warmth:num(t.warmth),formality:num(t.formality),notes:String(t.notes||'').slice(0,200)}}
+  return{name:String(t.name||'פריט חדש').slice(0,60),category:types.includes(t.category)?t.category:'לא ממוין',colors:arr(t.colors),style:arr(t.style),season:arr(t.season),warmth:num(t.warmth),formality:num(t.formality),sleeve:SLV[t.sleeve]?t.sleeve:'',notes:String(t.notes||'').slice(0,200)}}
 let tagErr=null;
 async function addItem(file){
   const photo=await shrink(file);if(!photo)throw new Error('image');
@@ -599,14 +601,14 @@ function openSheet(id){
   $('#sh-form').innerHTML=FORM.map((w,i)=>`<option value="${i+1}" ${num(cur.formality)===i+1?'selected':''}>${w}</option>`).join('');
   shStatus=stOf(cur);renderShStatus();$('#sh-lendto').value=cur.lentTo||'';$('#sh-lenddate').value=cur.lentAt?ymd(new Date(cur.lentAt)):ymd(new Date());
   $('#sh-brand').value=cur.brand||'';renderBrands();
-  $('#sh-size').value=cur.size||'';$('#sh-size2').value=cur.size2||'';shFit=cur.fit||'';shLove=+cur.love||0;renderFit();renderLove();renderWear();
+  $('#sh-size').value=cur.size||'';$('#sh-size2').value=cur.size2||'';shFit=cur.fit||'';shSleeve=cur.sleeve||'';renderSleeve();shLove=+cur.love||0;renderFit();renderLove();renderWear();
   const d=$('#sh-del');d.textContent='מחיקה';d.dataset.arm='';$('#sheet').hidden=false;$('#sheet>div').scrollTop=0;
 }
 function renderShStatus(){$('#sh-status').innerHTML=Object.keys(ST).map(k=>`<button type="button" class="chip" data-st="${k}" aria-pressed="${k===shStatus}">${ST[k]}</button>`).join('');$('#sh-lend').hidden=shStatus!=='lent'}
 $('#sh-status').onclick=e=>{const b=e.target.closest('[data-st]');if(b){shStatus=b.dataset.st;renderShStatus();if(shStatus==='lent')$('#sh-lendto').focus()}};
 $('#sh-close').onclick=()=>$('#sheet').hidden=true;
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').hidden=true};
-$('#sh-save').onclick=async()=>{try{await put('items',{...cur,name:$('#sh-name').value.trim().slice(0,60),category:$('#sh-cat').value,place:shPlace,colors:list($('#sh-colors').value),style:list($('#sh-style').value),warmth:num($('#sh-warm').value),formality:num($('#sh-form').value),notes:$('#sh-notes').value.trim().slice(0,200),status:shStatus,brand:$('#sh-brand').value.trim().slice(0,40),size:$('#sh-size').value.trim().slice(0,12),size2:$('#sh-size2').value.trim().slice(0,12),fit:shFit,love:shLove,lentTo:shStatus==='lent'?$('#sh-lendto').value.trim().slice(0,40):'',lentAt:shStatus==='lent'?(new Date(($('#sh-lenddate').value||ymd(new Date()))+'T12:00').getTime()):0});$('#sheet').hidden=true;await reload()}catch(e){toast('השמירה לא הצליחה')}};
+$('#sh-save').onclick=async()=>{try{await put('items',{...cur,name:$('#sh-name').value.trim().slice(0,60),category:$('#sh-cat').value,place:shPlace,colors:list($('#sh-colors').value),style:list($('#sh-style').value),warmth:num($('#sh-warm').value),formality:num($('#sh-form').value),notes:$('#sh-notes').value.trim().slice(0,200),status:shStatus,sleeve:shSleeve,brand:$('#sh-brand').value.trim().slice(0,40),size:$('#sh-size').value.trim().slice(0,12),size2:$('#sh-size2').value.trim().slice(0,12),fit:shFit,love:shLove,lentTo:shStatus==='lent'?$('#sh-lendto').value.trim().slice(0,40):'',lentAt:shStatus==='lent'?(new Date(($('#sh-lenddate').value||ymd(new Date()))+'T12:00').getTime()):0});$('#sheet').hidden=true;await reload()}catch(e){toast('השמירה לא הצליחה')}};
 $('#sh-retag').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='מתייגת…';try{const t=await tag(cur.photo);await put('items',{...cur,...t,category:t.category==='לא ממוין'?cur.category:t.category});await reload();openSheet(cur.id)}catch(err){aiError(err)}finally{b.disabled=false;b.textContent='תיוג אוטומטי'}};
 $('#sh-del').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='בטוח? לחצי שוב';return}
   try{await del('items',cur.id);const u=urls.get(cur.id);if(u){URL.revokeObjectURL(u);urls.delete(cur.id)}$('#sheet').hidden=true;await reload()}catch(err){toast('המחיקה לא הצליחה')}};
@@ -620,6 +622,9 @@ $('#sh-brand').oninput=()=>renderBrands(true);
 $('#sh-brands').onclick=e=>{const b=e.target.closest('[data-b]');if(b){$('#sh-brand').value=b.dataset.b;renderBrands()}};
 
 /* ---------- size, fit, love, wear counts ---------- */
+const SLV={none:'בלי שרוולים',short:'קצר',three:'3/4',long:'ארוך'};let shSleeve='';
+function renderSleeve(){const auto=cur?sleeveOf({...cur,sleeve:''}):'';$('#sh-sleeve').innerHTML=Object.keys(SLV).map(k=>`<button type="button" class="chip" data-sl="${k}" aria-pressed="${k===(shSleeve||auto)}">${SLV[k]}</button>`).join('')}
+$('#sh-sleeve').onclick=e=>{const b=e.target.closest('[data-sl]');if(b){shSleeve=b.dataset.sl;renderSleeve()}};
 const FITS=['בול','קצת גדול','גדול עליי','קצת קטן','קטן עליי','אוברסייז בכוונה'];
 let shFit='',shLove=0;
 const HEART='<svg viewBox="0 0 24 24"><path d="M12 20.5s-7.8-4.6-7.8-10.4A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.8 2.5c0 5.8-7.8 10.4-7.8 10.4z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>';
@@ -702,6 +707,18 @@ function kindOf(i){const t=(i.category||'')+' '+(i.name||'');
   if(/סוודר עבה/.test(t))return{slot:'top',shape:'chunky'};
   if(/סוודר|סווטשירט|קפוצ/.test(t))return{slot:'top',shape:'sweater'};
   return{slot:'top',shape:'top'};}
+const SLEEVE={short:'M64,94 C56,98 52,110 50,126 L62,130 C64,120 66,110 68,104 Z',
+ three:'M64,94 C55,100 51,125 49,150 C48,165 47,175 47,184 L60,186 C60,172 61,160 62,148 C64,130 66,115 68,104 Z',
+ long:'M64,94 C54,100 50,130 48,160 C46,185 44,205 44,222 L58,224 C58,200 60,180 62,160 C64,140 66,120 68,104 Z'};
+function sleeveOf(i){if(SLV[i.sleeve])return i.sleeve;const t=(i.category||'')+' '+(i.name||'')+' '+(i.notes||'');
+  if(/בלי שרוול|גופי|סטרפלס|כתפיות|סלבלס/.test(t))return'none';
+  if(/3\/4|שלושת רבעי/.test(t))return'three';
+  if(/שרוול ארוך|ארוכ|גולף|סוודר|סווטשירט|קפוצ|מכופתר|קרדיגן|מעיל|ז׳קט/.test(t))return'long';
+  if(/שרוול קצר|קצר|טי שירט|טישירט|T-?shirt/i.test(t))return'short';
+  return /שמל/.test(t)?'none':'short'}
+function garPaths(i,k){const base=SH[k.shape];
+  if(k.shape==='top'||k.shape==='shirt'||k.shape==='dress'){const sl=sleeveOf(i);return[base[0],...(sl==='none'?[]:pair(SLEEVE[sl]))]}
+  return base}
 const ORDER=['bottom','top','dress','layer','coat','scarf','shoes','bag'];
 const colors=new Map();
 async function domColor(i){if(colors.has(i.id))return colors.get(i.id);let c='#b9a9a4';
@@ -722,7 +739,7 @@ async function renderFigure(){
     +'<linearGradient id="hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+HAIR+'"/><stop offset="1" stop-color="'+HAIR2+'"/></linearGradient>';
   let gar='';
   its.forEach((it,n)=>{const k=kindOf(it);defs+=`<pattern id="pt${n}" patternContentUnits="objectBoundingBox" width="1" height="1"><image href="${esc(src(it))}" x="-.45" y="-.45" width="1.9" height="1.9" preserveAspectRatio="xMidYMid slice"/></pattern>`;
-    gar+=`<g class="gar" style="animation-delay:${.08+n*.12}s">`+SH[k.shape].map(d=>`<path d="${d}" fill="${cols[n]}"/><path d="${d}" fill="url(#pt${n})" opacity=".82"/><path d="${d}" fill="url(#shade)" stroke="rgb(0 0 0/.22)" stroke-width=".9"/>`).join('')+(EXTRA[k.shape]||'')+'</g>'});
+    gar+=`<g class="gar" style="animation-delay:${.08+n*.12}s">`+garPaths(it,k).map(d=>`<path d="${d}" fill="${cols[n]}"/><path d="${d}" fill="url(#pt${n})" opacity=".82"/><path d="${d}" fill="url(#shade)" stroke="rgb(0 0 0/.22)" stroke-width=".9"/>`).join('')+(EXTRA[k.shape]||'')+'</g>'});
   const leg='M68,206 C66,260 76,300 78,340 C80,380 80,410 81,430 L95,430 C95,400 97,360 97,330 C99,290 100,250 100,224 Z';
   const arm='M62,94 C54,100 52,120 52,140 C50,165 46,190 46,222 L56,224 C58,192 62,166 64,142 C66,124 68,110 70,104 Z';
   const torso='M93,82 L107,82 C112,88 130,86 138,94 C142,100 136,112 134,120 C132,138 116,150 116,162 C116,180 132,190 132,212 L68,212 C68,190 84,180 84,162 C84,150 68,138 66,120 C64,112 58,100 62,94 C70,86 88,88 93,82 Z';
