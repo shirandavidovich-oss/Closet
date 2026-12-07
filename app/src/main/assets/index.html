@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="18">
+<meta name="closet-version" content="19">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -145,6 +145,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.acts .btn{flex:1}
 #toast{position:fixed;bottom:96px;inset-inline:16px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;text-align:center;z-index:10;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.on{opacity:1}
+#shoehint{grid-column:1/-1;font-size:13.5px;color:var(--plum);font-weight:600;margin:0}
 .hairfull{display:none}.back .face{display:none}.back .hairfull{display:inline}
 .stage{cursor:zoom-in}
 #stagefull{position:absolute;top:10px;inset-inline-start:10px;z-index:2;width:42px;height:42px;border-radius:50%;border:0;background:rgb(255 255 255/.85);box-shadow:var(--sh);cursor:pointer;display:grid;place-items:center}
@@ -268,6 +269,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
       <div class="lbl"><svg><use href="#i-tag"/></svg>סוג הבגדים:</div>
       <div class="row" style="grid-template-columns:1fr"><select id="precat" aria-label="סוג הבגדים שמצלמים"></select></div>
     </div>
+    <p id="shoehint" hidden>צלמי נעל שמאל אחת, גזורה מהרקע — הנעל הימנית תושלם לידה במראה.</p>
   </div>
   <button id="openroom" class="btn"><svg><use href="#i-hanger"/></svg>חדר ההלבשה</button>
   <div id="prog" aria-live="polite"></div>
@@ -342,6 +344,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 
   <div class="box">
     <h3>תיוג</h3>
+    <label class="switch">נעליים: מצלמים נעל שמאל אחת, והאפליקציה משלימה את הימנית במראה<input id="shoepair" type="checkbox"></label>
     <label class="switch">תיוג אוטומטי עם Claude (צבע, סגנון, כמה מחמם)<input id="autotag" type="checkbox"></label>
     <p class="mute" style="margin:0;font-size:14.5px">כבוי — כל בגד נרשם לפי הסוג שבחרת, ואת הפרטים ממלאים לבד במסך הבגד. ההצעות עצמן תמיד צריכות מפתח.</p>
   </div>
@@ -408,7 +411,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
   </div>
   <label class="f" for="sh-style">סגנון</label><input id="sh-style" type="text" placeholder="למשל: קז׳ואל, וינטג׳">
   <label class="f" for="sh-notes">הערות</label><textarea id="sh-notes" rows="2" placeholder="בד, גזרה, דוגמה…"></textarea>
-  <div class="acts"><button id="sh-save" class="btn">שמירה</button><button id="sh-try" class="btn alt">לראות עליי</button><button id="sh-retag" class="ghost">תיוג אוטומטי</button><button id="sh-close" class="ghost">סגירה</button><button id="sh-del" class="ghost">מחיקה</button></div>
+  <div class="acts"><button id="sh-save" class="btn">שמירה</button><button id="sh-try" class="btn alt">לראות עליי</button><button id="sh-pair" class="ghost" hidden></button><button id="sh-retag" class="ghost">תיוג אוטומטי</button><button id="sh-close" class="ghost">סגירה</button><button id="sh-del" class="ghost">מחיקה</button></div>
 </div></div>
 <div id="mapsheet" class="sheet" hidden><div>
   <h3 id="map-title" style="font-size:22px">איפה בארון?</h3>
@@ -548,7 +551,7 @@ function applyWeather(){
 }
 
 /* ---------- navigation ---------- */
-function show(v){view=v;document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));if(v==='set'){$('#key').value=pref('key');$('#city').value=pref('city');$('#autotag').checked=pref('autotag')!=='off';$('#setmsg').textContent='';renderTypes()}scrollTo(0,0)}
+function show(v){view=v;document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));if(v==='set'){$('#key').value=pref('key');$('#city').value=pref('city');$('#autotag').checked=pref('autotag')!=='off';$('#shoepair').checked=pairOn();$('#setmsg').textContent='';renderTypes()}scrollTo(0,0)}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('#gear').onclick=()=>show('set');$('#closeset').onclick=()=>show('closet');
 window.goBack=()=>{if(!$('#figfull').hidden){closeFull();return true}if(!$('#bulk').hidden){$('#bulk').hidden=true;return true}if(selMode){exitSel();return true}if(!$('#tryon').hidden){$('#tryon').hidden=true;return true}if(!$('#viewer').hidden){closeViewer();return true}if(!$('#mapsheet').hidden){$('#mapsheet').hidden=true;return true}if(!$('#sheet').hidden){closeSheet();return true}if(view!=='closet'){show('closet');return true}return false};
@@ -559,8 +562,8 @@ $('#w-chips').dataset.single='1';chips($('#w-chips'),WEATHER);chips($('#g-chips'
 
 /* ---------- clothing types (editable in settings) ---------- */
 const typeOpts=(sel,first)=>first+[...new Set([...types,sel].filter(Boolean))].map(t=>`<option ${t===sel?'selected':''}>${esc(t)}</option>`).join('');
-function renderPre(){const p=pref('precat');$('#precat').innerHTML=typeOpts(p,`<option value="">${autoOn()?'זיהוי אוטומטי':'אבחר אחר כך'}</option>`)}
-$('#precat').onchange=e=>setPref('precat',e.target.value);
+function renderPre(){const p=pref('precat');$('#shoehint').hidden=!(p&&pairOn()&&kindOf({category:p,name:''}).slot==='shoes');$('#precat').innerHTML=typeOpts(p,`<option value="">${autoOn()?'זיהוי אוטומטי':'אבחר אחר כך'}</option>`)}
+$('#precat').onchange=e=>{setPref('precat',e.target.value);renderPre()};
 function renderTypes(){$('#typelist').innerHTML=types.map((t,i)=>`<span class="tchip">${esc(t)}<button data-rm="${i}" aria-label="הסרת ${esc(t)}">×</button></span>`).join('')}
 async function saveTypes(){await put('kv',types,'types');renderTypes();renderPre();renderCloset()}
 $('#typelist').onclick=async e=>{const b=e.target.closest('[data-rm]');if(!b)return;types.splice(+b.dataset.rm,1);await saveTypes()};
@@ -690,14 +693,29 @@ const TAG=()=>`You are tagging one clothing item from a photo for a wardrobe app
 {"name":"short Hebrew name, 2-4 words, e.g. חולצת פשתן לבנה","category":"exactly one of: ${types.join(' / ')}","colors":["main colors"],"style":["2-4 style words, e.g. קז׳ואל, ערב, ספורטיבי, בוהו, וינטג׳"],"season":["קיץ/חורף/מעבר"],"warmth":1-5 (1=very light, 5=very warm),"formality":1-5 (1=home/sport, 5=gala),"acc":"for accessories and bags only: hat|glasses|earrings|necklace|scarf|belt|gloves|wrist|bag|backpack, else empty","shoe":"for shoes only: sneakers|boots|ankle|heels|flats|loafers|sandals|slippers (house slippers), else empty","cut":"for pants/jeans/shorts only: skinny|straight|flare|bootcut|wide|mom|cropped|shorts, else empty","sleeve":"none|short|three|long (sleeve length; for tops, shirts, sweaters, dresses, coats)","notes":"one short line: material, cut, pattern"}`;
 async function tag(blob){const t=await claude(TAG(),{images:[blob],models:MODELS_FAST,max:600})||{};
   return{name:String(t.name||'פריט חדש').slice(0,60),category:types.includes(t.category)?t.category:'לא ממוין',colors:arr(t.colors),style:arr(t.style),season:arr(t.season),warmth:num(t.warmth),formality:num(t.formality),sleeve:SLV[t.sleeve]?t.sleeve:'',cut:CUTS[t.cut]?t.cut:'',shoe:SHOES[t.shoe]?t.shoe:'',acc:ACCS[t.acc]?t.acc:'',notes:String(t.notes||'').slice(0,200)}}
+const pairOn=()=>pref('shoepair')!=='off';
+/* one shoe photo -> a pair: the shoe, and its mirror image beside it */
+async function mirrorPair(blob){
+  const url=URL.createObjectURL(blob);const im=new Image();im.src=url;await im.decode();URL.revokeObjectURL(url);
+  const S=128,k=document.createElement('canvas');k.width=k.height=S;const kx=k.getContext('2d');kx.drawImage(im,0,0,S,S);const D=kx.getImageData(0,0,S,S).data;
+  let x0=S,y0=S,x1=-1,y1=-1;for(let y=0;y<S;y++)for(let x=0;x<S;x++){const q=(y*S+x)*4;if(D[q]>235&&D[q+1]>235&&D[q+2]>235)continue;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y}
+  if(x1<=x0||y1<=y0){x0=0;y0=0;x1=S-1;y1=S-1}
+  const W=im.naturalWidth,H=im.naturalHeight,sx=Math.max(0,(x0-4)/S*W),sy=Math.max(0,(y0-4)/S*H),sw=Math.min(W-sx,(x1-x0+9)/S*W),sh=Math.min(H-sy,(y1-y0+9)/S*H);
+  const sc=Math.min(1,700/Math.max(sw,sh)),cw=Math.round(sw*sc),ch=Math.round(sh*sc),gap=Math.round(cw*.08),pad=Math.round(Math.max(cw,ch)*.06);
+  const c=document.createElement('canvas');c.width=cw*2+gap+pad*2;c.height=ch+pad*2;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);
+  x.drawImage(im,sx,sy,sw,sh,pad,pad,cw,ch);
+  x.save();x.translate(pad+cw*2+gap,pad);x.scale(-1,1);x.drawImage(im,sx,sy,sw,sh,0,0,cw,ch);x.restore();
+  return await new Promise(res=>c.toBlob(res,'image/jpeg',.88));
+}
 let tagErr=null;
 async function addItem(file){
-  const photo=await shrink(file);if(!photo)throw new Error('image');
+  let photo=await shrink(file);if(!photo)throw new Error('image');
   const pre=pref('precat');
   let t={name:pre||'פריט חדש',category:pre||'לא ממוין',colors:[],style:[],warmth:guessWarm(pre),formality:2,notes:''};
   if(autoOn()){try{const a=await tag(photo);t={...a,category:pre||a.category}}catch(e){tagErr=e}}
   const it0={...t,photo};const sa=SLEEVED.includes(kindOf(it0).shape)?await detectSleeve(photo):'';
-  await put('items',{id:newId('i'),photo,...t,sleeveAuto:sa,place:pref('place'),created:Date.now()});
+  let ph=photo,single=null;if(pairOn()&&kindOf(it0).slot==='shoes'){try{ph=await mirrorPair(photo);single=photo}catch(e){}}
+  await put('items',{id:newId('i'),photo:ph,photoSingle:single,...t,sleeveAuto:sa,place:pref('place'),created:Date.now()});
 }
 async function addFiles(files){
   if(!files.length)return;let bad=0;tagErr=null;const verb=autoOn()?'מוסיפה ומתייגת':'מוסיפה';
@@ -718,7 +736,7 @@ function openSheet(id){
   $('#sh-form').innerHTML=FORM.map((w,i)=>`<option value="${i+1}" ${num(cur.formality)===i+1?'selected':''}>${w}</option>`).join('');
   shStatus=stOf(cur);renderShStatus();$('#sh-lendto').value=cur.lentTo||'';$('#sh-lenddate').value=cur.lentAt?ymd(new Date(cur.lentAt)):ymd(new Date());
   $('#sh-brand').value=cur.brand||'';renderBrands();
-  $('#sh-size').value=cur.size||'';$('#sh-size2').value=cur.size2||'';shFit=cur.fit||'';shSleeve=cur.sleeve||'';renderSleeve();shCut=cur.cut||'';renderCut();shShoe=cur.shoe||'';renderShoe();shAcc=cur.acc||'';renderAcc();shLove=+cur.love||0;renderFit();renderLove();renderWear();
+  $('#sh-size').value=cur.size||'';$('#sh-size2').value=cur.size2||'';shFit=cur.fit||'';shSleeve=cur.sleeve||'';renderSleeve();shCut=cur.cut||'';renderCut();shShoe=cur.shoe||'';renderShoe();shAcc=cur.acc||'';renderAcc();renderPairBtn();shLove=+cur.love||0;renderFit();renderLove();renderWear();
   const d=$('#sh-del');d.textContent='מחיקה';d.dataset.arm='';$('#sheet').hidden=false;shSnap=JSON.stringify(formItem());
   if(!cur.sleeveAuto&&SLEEVED.includes(kindOf(cur).shape)){const id=cur.id;ensureSleeve(cur).then(n=>{if(cur&&cur.id===id){cur={...cur,sleeveAuto:n.sleeveAuto};shSnap=JSON.stringify(formItem());renderSleeve()}})}$('#sheet>div').scrollTop=0;
 }
@@ -1031,6 +1049,12 @@ $('#tro-pick').onclick=e=>{const b=e.target.closest('[data-t]');if(b){addTry(b.d
 $('#tro-clear').onclick=()=>{tryIds=[];renderFigure()};
 $('#tro-close').onclick=()=>$('#tryon').hidden=true;
 $('#tryon').onclick=e=>{if(e.target.id==='tryon')$('#tryon').hidden=true};
+function renderPairBtn(){const b=$('#sh-pair');const sh=cur&&kindOf({...cur,category:$('#sh-cat').value}).slot==='shoes';b.hidden=!sh;if(sh)b.textContent=cur.photoSingle?'חזרה לנעל אחת':'השלמת זוג במראה'}
+function dropCache(id){const u=urls.get(id);if(u){URL.revokeObjectURL(u);urls.delete(id)}colors.delete(id);boxes.delete(id)}
+$('#sh-pair').onclick=async()=>{await saveIfChanged();let n;
+  if(cur.photoSingle)n={...cur,photo:cur.photoSingle,photoSingle:null};else{try{n={...cur,photo:await mirrorPair(cur.photo),photoSingle:cur.photo}}catch(e){toast('לא הצלחתי ליצור את הזוג');return}}
+  await put('items',n);dropCache(n.id);await reload();openSheet(n.id)};
+$('#sh-cat').addEventListener('change',()=>{if(cur)renderPairBtn()});
 $('#sh-try').onclick=async()=>{await saveIfChanged();$('#sheet').hidden=true;openTry([cur.id])};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-try]');if(b){const art=b.closest('.look');openTry(art.dataset.ids.split(','))}});
 
@@ -1099,6 +1123,7 @@ function renderFavs(){$('#nofav').hidden=looks.length>0;$('#favs').innerHTML=loo
 $('#favs').onclick=async e=>{const b=e.target.closest('[data-del]');if(!b)return;try{await del('looks',b.dataset.del);await reload()}catch(err){toast('לא הצליח')}};
 
 /* ---------- settings ---------- */
+$('#shoepair').onchange=e=>{setPref('shoepair',e.target.checked?'on':'off');renderPre()};
 $('#autotag').onchange=e=>{setPref('autotag',e.target.checked?'on':'off');renderPre()};
 $('#saveset').onclick=e=>{setPref('key',$('#key').value.trim());setPref('city',$('#city').value.trim());const m=$('#setmsg');
   busy(e.currentTarget,'בודקת…',async()=>{const msgs=[];
