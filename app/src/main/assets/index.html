@@ -114,6 +114,23 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 .lookacts{display:flex;gap:8px;flex-wrap:wrap}
 .away-note{color:#5b8fb9;font-weight:600}
 #washall{width:100%;margin-bottom:12px}
+.pbtn{width:100%;min-height:48px;border:1.5px solid var(--line);background:var(--bg);border-radius:14px;padding:6px 10px;text-align:start;cursor:pointer;font-size:14.5px;font-weight:600;line-height:1.25}
+.pbtn small{display:block;font-weight:400;color:var(--mute);font-size:12px}
+.maptop{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.maptop .ghost{display:inline-flex;gap:6px;align-items:center}.maptop svg{width:20px;height:20px}
+#pf{background:var(--plum);color:var(--bg);border:0}
+.wall{font-weight:700;margin:14px 0 6px;font-size:15px}
+.map{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:6px;background:#c7a77f;padding:6px;border-radius:14px;box-shadow:inset 0 0 0 2px #a8865d}
+.mcol{display:flex;flex-direction:column;gap:4px;min-height:400px}
+.mcol h4{margin:2px 0 0;font:700 12.5px Assistant,sans-serif;text-align:center;color:#3d2c1b}
+.cell{border:0;border-radius:6px;background:#f5e9d8;font:600 11.5px/1.15 Assistant,sans-serif;padding:2px;cursor:pointer;display:grid;place-items:center;color:#4a3826;position:relative;min-height:24px;box-shadow:inset 0 -2px 0 rgb(0 0 0/.08)}
+.cell.hang{background:linear-gradient(#8a6a48 0 3px,transparent 3px),repeating-linear-gradient(90deg,#f1e3cf 0 9px,#e6d3b8 9px 10px)}
+.cell.drawer{background:#ead6ba;box-shadow:inset 0 -3px 0 #b89b74}
+.cell.drawer::after{content:"";position:absolute;top:4px;width:22%;height:3px;border-radius:2px;background:#9c7b55}
+.cell.loose{background:repeating-linear-gradient(45deg,#f1e2cc 0 6px,#ead9bf 6px 12px)}
+.cell.shoe{min-height:17px;font-size:10px;background:#efe0c9}
+.cell[aria-pressed=true]{background:var(--acc)!important;color:#fff}
+.cell .n{position:absolute;top:1px;inset-inline-end:2px;background:#2b2025;color:#fff;border-radius:999px;font-size:9.5px;padding:0 4px;line-height:14px}
 
 .tabs{position:fixed;inset-inline:0;bottom:0;display:grid;grid-template-columns:repeat(4,1fr);background:var(--bg);border-top:1.5px solid var(--line);z-index:5;box-shadow:0 -6px 18px rgb(0 0 0/.05)}
 .tabs button{border:0;background:none;min-height:66px;font-weight:700;font-size:13.5px;cursor:pointer;color:var(--mute);display:grid;justify-items:center;align-content:center;gap:2px}
@@ -173,17 +190,17 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
   <div class="here">
     <div>
       <div class="lbl"><svg><use href="#i-pin"/></svg>מצלמת מ:</div>
-      <div class="row"><select id="place" aria-label="מקום בארון"></select><button id="addplace" class="ghost sq" aria-label="הוספת מקום">+</button></div>
+      <div class="row" style="grid-template-columns:1fr"><button id="placebtn" class="pbtn"></button></div>
     </div>
     <div>
       <div class="lbl"><svg><use href="#i-tag"/></svg>סוג הבגדים:</div>
       <div class="row" style="grid-template-columns:1fr"><select id="precat" aria-label="סוג הבגדים שמצלמים"></select></div>
     </div>
-    <div id="newplace" class="row full" hidden><input id="np" type="text" placeholder="שם המקום, למשל: מדף סוודרים אמצעי"><button id="npok" class="btn">הוספה</button></div>
   </div>
   <div id="prog" aria-live="polite"></div>
   <div id="seg" class="seg"></div>
   <button id="washall" class="ghost" hidden>כל הכביסה חזרה לארון ✓</button>
+  <div class="maptop"><button id="openmap" class="ghost"><svg><use href="#i-pin"/></svg>מפת הארון</button><button id="pf" class="chip" hidden></button></div>
   <div id="cats" class="chips"></div>
   <div id="grid" class="grid"></div>
   <div id="empty" class="empty" hidden>
@@ -282,7 +299,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
   <label class="f" for="sh-name">שם</label><input id="sh-name" type="text">
   <div class="grid2">
     <div><label class="f" for="sh-cat">סוג</label><select id="sh-cat"></select></div>
-    <div><label class="f" for="sh-place">איפה בארון</label><select id="sh-place"></select></div>
+    <div><label class="f" for="sh-placebtn">איפה בארון</label><button id="sh-placebtn" class="pbtn"></button></div>
   </div>
   <label class="f">מצב</label>
   <div id="sh-status" class="chips"></div>
@@ -296,6 +313,15 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
   <label class="f" for="sh-style">סגנון</label><input id="sh-style" type="text" placeholder="למשל: קז׳ואל, וינטג׳">
   <label class="f" for="sh-notes">הערות</label><textarea id="sh-notes" rows="2" placeholder="בד, גזרה, דוגמה…"></textarea>
   <div class="acts"><button id="sh-save" class="btn">שמירה</button><button id="sh-retag" class="ghost">תיוג אוטומטי</button><button id="sh-close" class="ghost">סגירה</button><button id="sh-del" class="ghost">מחיקה</button></div>
+</div></div>
+<div id="mapsheet" class="sheet" hidden><div>
+  <h3 id="map-title" style="font-size:22px">איפה בארון?</h3>
+  <p class="mute" style="margin:4px 0 0;font-size:13.5px">שורה 1 מימין · מדפים ממוספרים מלמעלה למטה</p>
+  <div id="mapbox"></div>
+  <div class="wall">מקומות נוספים</div>
+  <div id="extra" class="chips"></div>
+  <div style="display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;margin-top:10px"><input id="np" type="text" placeholder="מקום אחר…"><button id="npok" class="btn">הוספה</button></div>
+  <div class="acts"><button id="map-none" class="ghost">ללא מקום</button><button id="map-close" class="ghost">סגירה</button></div>
 </div></div>
 <div id="toast" role="status"></div>
 
@@ -391,7 +417,7 @@ function applyWeather(){
 function show(v){view=v;document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));if(v==='set'){$('#key').value=pref('key');$('#city').value=pref('city');$('#autotag').checked=pref('autotag')!=='off';$('#setmsg').textContent='';renderTypes()}scrollTo(0,0)}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('#gear').onclick=()=>show('set');$('#closeset').onclick=()=>show('closet');
-window.goBack=()=>{if(!$('#sheet').hidden){$('#sheet').hidden=true;return true}if(view!=='closet'){show('closet');return true}return false};
+window.goBack=()=>{if(!$('#mapsheet').hidden){$('#mapsheet').hidden=true;return true}if(!$('#sheet').hidden){$('#sheet').hidden=true;return true}if(view!=='closet'){show('closet');return true}return false};
 
 function chips(el,list){el.innerHTML=list.map(x=>`<button type="button" class="chip" aria-pressed="false">${esc(x)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const on=b.getAttribute('aria-pressed')==='true';if(el.dataset.single)el.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',on?'false':'true')}}
 const picked=el=>[...el.querySelectorAll('.chip[aria-pressed=true]')].map(b=>b.textContent);
@@ -408,18 +434,52 @@ $('#ntok').onclick=async()=>{const v=$('#nt').value.trim().slice(0,30);if(!v)ret
 const guessWarm=t=>/מעיל|ז׳קט|עבה/.test(t)?(/מעיל/.test(t)?5:4):/סוודר|קרדיגן/.test(t)?3:/שמל|חצא|חולצ|טופ/.test(t)?2:3;
 
 /* ---------- places in the closet ---------- */
-const placeOpts=sel=>`<option value="">לא צוין</option>`+[...new Set([...places,sel].filter(Boolean))].map(p=>`<option ${p===sel?'selected':''}>${esc(p)}</option>`).join('');
-function renderPlaces(){$('#place').innerHTML=placeOpts(pref('place'))}
-$('#place').onchange=e=>setPref('place',e.target.value);
-$('#addplace').onclick=()=>{$('#newplace').hidden=!$('#newplace').hidden;if(!$('#newplace').hidden)$('#np').focus()};
-$('#npok').onclick=async()=>{const v=$('#np').value.trim().slice(0,40);if(!v)return;if(!places.includes(v)){places.push(v);await put('kv',places,'places')}setPref('place',v);$('#np').value='';$('#newplace').hidden=true;renderPlaces();toast(`מעכשיו כל בגד חדש יירשם ב„${v}״`)};
+const M=(col,label,kind,g,place)=>({place:place||`${col} · ${label}`,label,kind,g});
+const rng=n=>[...Array(n)].map((_,k)=>k+1);
+const MAP=[
+ {wall:'הארון שלה',cols:[
+  {name:'שורה 1',cells:[M('שורה 1','מדף 1','shelf',1),M('שורה 1','מדף 2','shelf',1),M('שורה 1','תלייה','hang',3.4),...rng(4).map(k=>M('שורה 1',`תחתונים ${k}`,'drawer',.55,`שורה 1 · מגירת תחתונים ${k}`))]},
+  {name:'שורה 2',cells:[...rng(6).map(k=>M('שורה 2',`מדף ${k}`,'shelf',.9)),M('שורה 2','נעליים','drawer',.8,'שורה 2 · מגירת נעליים')]},
+  {name:'שורה 3',cells:[...rng(6).map(k=>M('שורה 3',`מדף ${k}`,'shelf',.9)),...rng(2).map(k=>M('שורה 3',`נעליים ${k}`,'drawer',.55,`שורה 3 · מגירת נעליים ${k}`))]},
+  {name:'שורה 4',cells:[M('שורה 4','מצעים','shelf',.9,'שורה 4 · מצעים מעל התלייה'),M('שורה 4','תלייה','hang',3.6),M('שורה 4','תפזורת','loose',1.5,'שורה 4 · תפזורת מתחת לתלייה')]}]},
+ {wall:'ממול — בארון שלו',cols:[
+  {name:'התלייה שלה',cells:[M('ממול','תפזורת','loose',1,'ממול · תפזורת מעל התלייה'),M('ממול','תלייה','hang',5)]},
+  {name:'ארון נעליים',cells:[M('ארון נעליים','מדף בגדים','shelf',1,'ארון נעליים · מדף בגדים מעל'),...rng(12).map(k=>M('ארון נעליים',`${k}`,'shoe',.32,`ארון נעליים · שורה ${k}`))]}]}];
+const MAPPLACES=MAP.flatMap(w=>w.cols.flatMap(c=>c.cells.map(x=>x.place)));
+let mapMode='shoot',mapSel='',placeFilter='',shPlace='';
+function placeLabel(p){if(!p)return'לא צוין';const i=p.indexOf(' · ');return i>0?`${p.slice(i+3)}<small>${esc(p.slice(0,i))}</small>`:esc(p)}
+function renderMap(){
+  const cnt={};items.forEach(i=>{if(i.place)cnt[i.place]=(cnt[i.place]||0)+1});
+  $('#mapbox').innerHTML=MAP.map(w=>`<div class="wall">${esc(w.wall)}</div><div class="map">${w.cols.map(c=>`<div class="mcol"><h4>${esc(c.name)}</h4>${c.cells.map(x=>`<button class="cell ${x.kind}" style="flex:${x.g} 1 0" data-p="${esc(x.place)}" aria-pressed="${x.place===mapSel}" aria-label="${esc(x.place)}">${esc(x.label)}${cnt[x.place]?`<b class="n">${cnt[x.place]}</b>`:''}</button>`).join('')}</div>`).join('')}</div>`).join('');
+  const extra=places.filter(p=>!MAPPLACES.includes(p));
+  $('#extra').innerHTML=extra.length?extra.map(p=>`<button class="chip" data-p="${esc(p)}" aria-pressed="${p===mapSel}">${esc(p)}${cnt[p]?` <small>${cnt[p]}</small>`:''}</button>`).join(''):'<span class="mute" style="font-size:14px">אפשר להוסיף כאן מקום שלא מופיע במפה.</span>';
+}
+function openMap(mode,sel){mapMode=mode;mapSel=sel||'';$('#map-title').textContent=mode==='filter'?'מה יש איפה?':mode==='item'?'איפה הבגד הזה?':'מאיפה מצלמים עכשיו?';$('#map-none').textContent=mode==='filter'?'כל הארון':'ללא מקום';renderMap();$('#mapsheet').hidden=false;$('#mapsheet>div').scrollTop=0}
+function pickPlace(p){
+  if(mapMode==='shoot'){setPref('place',p);renderPlaces();if(p)toast(`מעכשיו כל בגד חדש יירשם ב„${p}״`)}
+  else if(mapMode==='item'){shPlace=p;$('#sh-placebtn').innerHTML=placeLabel(p)}
+  else{placeFilter=p;filter='הכל';renderCloset()}
+  $('#mapsheet').hidden=true;
+}
+function renderPlaces(){$('#placebtn').innerHTML=placeLabel(pref('place'))}
+$('#placebtn').onclick=()=>openMap('shoot',pref('place'));
+$('#openmap').onclick=()=>openMap('filter',placeFilter);
+$('#sh-placebtn').onclick=()=>openMap('item',shPlace);
+$('#pf').onclick=()=>{placeFilter='';renderCloset()};
+$('#mapbox').onclick=e=>{const b=e.target.closest('[data-p]');if(b)pickPlace(b.dataset.p)};
+$('#extra').onclick=e=>{const b=e.target.closest('[data-p]');if(b)pickPlace(b.dataset.p)};
+$('#map-none').onclick=()=>pickPlace('');
+$('#map-close').onclick=()=>$('#mapsheet').hidden=true;
+$('#mapsheet').onclick=e=>{if(e.target.id==='mapsheet')$('#mapsheet').hidden=true};
+$('#npok').onclick=async()=>{const v=$('#np').value.trim().slice(0,40);if(!v)return;if(!places.includes(v)){places.push(v);await put('kv',places,'places')}$('#np').value='';pickPlace(v)};
 
 /* ---------- closet ---------- */
 function renderCloset(){
   const sc={closet:0,laundry:0,lent:0};items.forEach(i=>sc[stOf(i)]++);
   $('#seg').innerHTML=Object.keys(ST).map(k=>`<button data-s="${k}" aria-pressed="${k===sfilter}">${k==='closet'?'בארון':k==='laundry'?'בכביסה':'מושאלים'} ${sc[k]}</button>`).join('');
   $('#washall').hidden=!(sfilter==='laundry'&&sc.laundry);
-  const pool=items.filter(i=>stOf(i)===sfilter);
+  const pool=items.filter(i=>stOf(i)===sfilter&&(!placeFilter||i.place===placeFilter));
+  $('#pf').hidden=!placeFilter;$('#pf').textContent=placeFilter?`${placeFilter} ✕`:'';
   const n={};pool.forEach(i=>n[i.category]=(n[i.category]||0)+1);
   $('#status').textContent=(items.length?`${items.length} פריטים${sc.laundry?` · ${sc.laundry} בכביסה`:''}`:'מתחילים לצלם')+(pref('key')?'':' · להצעות צריך מפתח בהגדרות');
   const cats=['הכל',...types.filter(c=>n[c]),...Object.keys(n).filter(c=>!types.includes(c)&&c!=='לא ממוין'),...(n['לא ממוין']?['לא ממוין']:[])];
@@ -470,7 +530,7 @@ function openSheet(id){
   cur=items.find(i=>i.id===id);if(!cur)return;
   $('#sh-img').src=src(cur);$('#sh-name').value=cur.name||'';$('#sh-notes').value=cur.notes||'';
   $('#sh-cat').innerHTML=typeOpts(cur.category==='לא ממוין'?'':cur.category,'<option value="לא ממוין">לא ממוין</option>');
-  $('#sh-place').innerHTML=placeOpts(cur.place||'');
+  shPlace=cur.place||'';$('#sh-placebtn').innerHTML=placeLabel(shPlace);
   $('#sh-colors').value=(cur.colors||[]).join(', ');$('#sh-style').value=(cur.style||[]).join(', ');
   $('#sh-warm').innerHTML=WARM.map((w,i)=>`<option value="${i+1}" ${num(cur.warmth)===i+1?'selected':''}>${w}</option>`).join('');
   $('#sh-form').innerHTML=FORM.map((w,i)=>`<option value="${i+1}" ${num(cur.formality)===i+1?'selected':''}>${w}</option>`).join('');
@@ -482,7 +542,7 @@ function renderShStatus(){$('#sh-status').innerHTML=Object.keys(ST).map(k=>`<but
 $('#sh-status').onclick=e=>{const b=e.target.closest('[data-st]');if(b){shStatus=b.dataset.st;renderShStatus();if(shStatus==='lent')$('#sh-lendto').focus()}};
 $('#sh-close').onclick=()=>$('#sheet').hidden=true;
 $('#sheet').onclick=e=>{if(e.target.id==='sheet')$('#sheet').hidden=true};
-$('#sh-save').onclick=async()=>{try{await put('items',{...cur,name:$('#sh-name').value.trim().slice(0,60),category:$('#sh-cat').value,place:$('#sh-place').value,colors:list($('#sh-colors').value),style:list($('#sh-style').value),warmth:num($('#sh-warm').value),formality:num($('#sh-form').value),notes:$('#sh-notes').value.trim().slice(0,200),status:shStatus,lentTo:shStatus==='lent'?$('#sh-lendto').value.trim().slice(0,40):'',lentAt:shStatus==='lent'?(new Date(($('#sh-lenddate').value||ymd(new Date()))+'T12:00').getTime()):0});$('#sheet').hidden=true;await reload()}catch(e){toast('השמירה לא הצליחה')}};
+$('#sh-save').onclick=async()=>{try{await put('items',{...cur,name:$('#sh-name').value.trim().slice(0,60),category:$('#sh-cat').value,place:shPlace,colors:list($('#sh-colors').value),style:list($('#sh-style').value),warmth:num($('#sh-warm').value),formality:num($('#sh-form').value),notes:$('#sh-notes').value.trim().slice(0,200),status:shStatus,lentTo:shStatus==='lent'?$('#sh-lendto').value.trim().slice(0,40):'',lentAt:shStatus==='lent'?(new Date(($('#sh-lenddate').value||ymd(new Date()))+'T12:00').getTime()):0});$('#sheet').hidden=true;await reload()}catch(e){toast('השמירה לא הצליחה')}};
 $('#sh-retag').onclick=async e=>{const b=e.currentTarget;b.disabled=true;b.textContent='מתייגת…';try{const t=await tag(cur.photo);await put('items',{...cur,...t,category:t.category==='לא ממוין'?cur.category:t.category});await reload();openSheet(cur.id)}catch(err){aiError(err)}finally{b.disabled=false;b.textContent='תיוג אוטומטי'}};
 $('#sh-del').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='בטוח? לחצי שוב';return}
   try{await del('items',cur.id);const u=urls.get(cur.id);if(u){URL.revokeObjectURL(u);urls.delete(cur.id)}$('#sheet').hidden=true;await reload()}catch(err){toast('המחיקה לא הצליחה')}};
