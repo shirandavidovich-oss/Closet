@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="24">
+<meta name="closet-version" content="25">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -1059,6 +1059,9 @@ async function warpPants(it){const cut=cutOf(it),key=it.id+'|'+cut;if(warps.has(
       if(y>=crotch&&rr.length>=2){legL.push(rr[0]);legR.push(rr[rr.length-1]);lb=y;rb=y}
       else if(y>=crotch){const m=(rr[0][0]+rr[0][1])/2;if(m<AW/2){legL.push(rr[0]);legR.push(null);lb=y}else{legR.push(rr[0]);legL.push(null);rb=y}}
       else{legL.push(null);legR.push(null)}}
+    const realBot=(arr,fb)=>{const ws=arr.filter(Boolean).map(s=>s[1]-s[0]+1).sort((a,b)=>a-b);if(!ws.length)return fb;const med=ws[ws.length>>1];
+      for(let i=arr.length-1;i>=0;i--)if(arr[i]&&arr[i][1]-arr[i][0]+1>=med*.35)return top+i;return fb};
+    lb=Math.max(crotch+2,realBot(legL,lb)-2);rb=Math.max(crotch+2,realBot(legR,rb)-2);
     const near=(arr,i)=>{for(let d=0;d<arr.length;d++){if(arr[i-d])return arr[i-d];if(arr[i+d])return arr[i+d]}return null};
     const sx=IW/AW,sy=IH/AH,fr=figSpans(cut),W=FW*FS,H=FH*FS,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d');x.imageSmoothingEnabled=true;
     const fCrotch=(236-FY)*FS;let fBotL=0,fBotR=0;fr.forEach((r,y)=>{if(r.l0>=0)fBotL=y;if(r.r0>=0)fBotR=y});
@@ -1069,6 +1072,12 @@ async function warpPants(it){const cut=cutOf(it),key=it.id+'|'+cut;if(warps.has(
         const d0=Math.min(...[f.l0,f.r0].filter(v=>v>=0)),d1=Math.max(f.l1,f.r1);row(py,sp[0],sp[1],y,d0,d1);continue}
       if(f.l0>=0){const t=(y-fCrotch)/Math.max(1,fBotL-fCrotch),py=Math.round(crotch+t*(lb-crotch)),sp=near(legL,py-top);if(sp)row(py,sp[0],sp[1],y,f.l0,f.l1)}
       if(f.r0>=0){const t=(y-fCrotch)/Math.max(1,fBotR-fCrotch),py=Math.round(crotch+t*(rb-crotch)),sp=near(legR,py-top);if(sp)row(py,sp[0],sp[1],y,f.r0,f.r1)}}
+    // both legs are the same length in reality: any empty or background-coloured pixel inside a leg is filled from the row above
+    {const img=x.getImageData(0,0,W,H),P=img.data;
+      for(let y=fTop+1;y<H;y++){const f=fr[y];for(const [a0,a1] of [[f.l0,f.l1],[f.r0,f.r1]]){if(a0<0)continue;
+        for(let xx=a0;xx<=a1;xx++){const q=(y*W+xx)*4,u=q-W*4;const bgish=Math.abs(P[q]-br)+Math.abs(P[q+1]-bg)+Math.abs(P[q+2]-bb)<95;
+          if((P[q+3]<20||bgish)&&P[u+3]>20){P[q]=P[u];P[q+1]=P[u+1];P[q+2]=P[u+2];P[q+3]=P[u+3]}}}}
+      x.putImageData(img,0,0)}
     out=await new Promise(res=>c.toBlob(b=>res(b?URL.createObjectURL(b):null),'image/png'));
   }catch(e){out=null}
   warps.set(key,out);return out}
