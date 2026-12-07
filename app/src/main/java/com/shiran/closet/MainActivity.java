@@ -20,12 +20,17 @@ import android.webkit.WebViewClient;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Iterator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -40,6 +45,9 @@ import java.util.concurrent.Executors;
 public class MainActivity extends Activity {
     private static final int PICK = 7;
     private static final String BASE = "https://closet.local/";
+    /** The page is updated from here without a new APK (the repo is public). */
+    private static final String UPDATE_URL = "https://raw.githubusercontent.com/shirandavidovich-oss/Closet/main/app/src/main/assets/index.html";
+    private long lastCheck = 0;
 
     private WebView web;
     private ValueCallback<Uri[]> pending;
@@ -84,7 +92,49 @@ public class MainActivity extends Activity {
             }
         });
 
-        web.loadDataWithBaseURL(BASE, readAsset("index.html"), "text/html", "UTF-8", null);
+        loadPage();
+    }
+
+    // ---------- updates: the newest page wins (bundled in the APK, or downloaded from GitHub) ----------
+    private File cacheFile() { return new File(getFilesDir(), "index.html"); }
+
+    private static int version(String html) {
+        if (html == null || !html.contains("</html>")) return -1;
+        Matcher m = Pattern.compile("name=\"closet-version\" content=\"(\\d+)\"").matcher(html);
+        return m.find() ? Integer.parseInt(m.group(1)) : -1;
+    }
+
+    private String readCache() {
+        try (InputStream in = new FileInputStream(cacheFile())) { return readAll(in); } catch (Exception e) { return null; }
+    }
+
+    private String bestPage() {
+        String bundled = readAsset("index.html"), cached = readCache();
+        return version(cached) > version(bundled) ? cached : bundled;
+    }
+
+    private void loadPage() {
+        web.loadDataWithBaseURL(BASE, bestPage(), "text/html", "UTF-8", null);
+    }
+
+    private void checkForUpdate() {
+        long now = System.currentTimeMillis();
+        if (now - lastCheck < 20 * 60 * 1000) return;
+        lastCheck = now;
+        pool.execute(() -> {
+            try {
+                HttpURLConnection c = (HttpURLConnection) new URL(UPDATE_URL + "?t=" + now).openConnection();
+                c.setConnectTimeout(15000);
+                c.setReadTimeout(30000);
+                c.setUseCaches(false);
+                if (c.getResponseCode() != 200) return;
+                String html;
+                try (InputStream in = c.getInputStream()) { html = readAll(in); }
+                if (version(html) <= version(bestPage())) return;
+                try (OutputStream o = new FileOutputStream(cacheFile())) { o.write(html.getBytes(StandardCharsets.UTF_8)); }
+                runOnUiThread(() -> web.evaluateJavascript("window.onUpdate && onUpdate()", null));
+            } catch (Exception ignored) { }
+        });
     }
 
     private String readAsset(String name) {
@@ -176,10 +226,14 @@ public class MainActivity extends Activity {
     protected void onPause() { super.onPause(); web.onPause(); }
 
     @Override
-    protected void onResume() { super.onResume(); web.onResume(); }
+    protected void onResume() { super.onResume(); web.onResume(); checkForUpdate(); }
 
     /** What the page can call as window.Native */
     private class Bridge {
+        /** Load the newest page (after an update was downloaded). The closet data stays: same origin. */
+        @JavascriptInterface
+        public void reload() { runOnUiThread(MainActivity.this::loadPage); }
+
         @JavascriptInterface
         public String getPref(String k) { return prefs.getString(k, ""); }
 

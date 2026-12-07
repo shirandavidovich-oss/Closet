@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="closet-version" content="6">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -144,6 +145,8 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.acts .btn{flex:1}
 #toast{position:fixed;bottom:96px;inset-inline:16px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;text-align:center;z-index:10;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.on{opacity:1}
+#upd{position:fixed;top:10px;inset-inline:12px;margin:auto;max-width:440px;background:var(--plum);color:var(--bg);border-radius:16px;padding:10px 12px 10px 14px;z-index:11;display:flex;gap:10px;align-items:center;justify-content:space-between;font-weight:700;box-shadow:var(--sh)}
+#upd button{background:var(--bg);color:var(--ink);border:0;border-radius:999px;min-height:40px;padding:0 14px;font-weight:700;cursor:pointer}
 </style>
 </head>
 <body>
@@ -324,6 +327,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
   <div class="acts"><button id="map-none" class="ghost">ללא מקום</button><button id="map-close" class="ghost">סגירה</button></div>
 </div></div>
 <div id="toast" role="status"></div>
+<div id="upd" hidden>✨ יש גרסה חדשה של האפליקציה<button id="updgo">לעדכן עכשיו</button></div>
 
 <script>
 {
@@ -438,7 +442,7 @@ const M=(col,label,kind,g,place)=>({place:place||`${col} · ${label}`,label,kind
 const rng=n=>[...Array(n)].map((_,k)=>k+1);
 const MAP=[
  {wall:'הארון שלה',cols:[
-  {name:'שורה 1',cells:[M('שורה 1','מדף 1','shelf',1),M('שורה 1','מדף 2','shelf',1),M('שורה 1','תלייה','hang',3.4),...rng(4).map(k=>M('שורה 1',`תחתונים ${k}`,'drawer',.55,`שורה 1 · מגירת תחתונים ${k}`))]},
+  {name:'שורה 1',cells:[M('שורה 1','תלייה','hang',3.4),M('שורה 1','מדף 1','shelf',1),M('שורה 1','מדף 2','shelf',1),...rng(4).map(k=>M('שורה 1',`תחתונים ${k}`,'drawer',.55,`שורה 1 · מגירת תחתונים ${k}`))]},
   {name:'שורה 2',cells:[...rng(6).map(k=>M('שורה 2',`מדף ${k}`,'shelf',.9)),M('שורה 2','נעליים','drawer',.8,'שורה 2 · מגירת נעליים')]},
   {name:'שורה 3',cells:[...rng(6).map(k=>M('שורה 3',`מדף ${k}`,'shelf',.9)),...rng(2).map(k=>M('שורה 3',`נעליים ${k}`,'drawer',.55,`שורה 3 · מגירת נעליים ${k}`))]},
   {name:'שורה 4',cells:[M('שורה 4','מצעים','shelf',.9,'שורה 4 · מצעים מעל התלייה'),M('שורה 4','תלייה','hang',3.6),M('שורה 4','תפזורת','loose',1.5,'שורה 4 · תפזורת מתחת לתלייה')]}]},
@@ -618,6 +622,10 @@ $('#saveset').onclick=e=>{setPref('key',$('#key').value.trim());setPref('city',$
     if(pref('city'))msgs.push(await loadWeather(true)?'✓ התחזית נטענה':'✗ לא מצאתי את העיר — נסי באנגלית');
     m.textContent=msgs.join(' · ');renderPre();renderCloset();
   })};
+
+/* ---------- updates from GitHub (downloaded by the app in the background) ---------- */
+window.onUpdate=()=>{$('#upd').hidden=false};
+$('#updgo').onclick=()=>{try{Native.reload()}catch(e){location.reload()}};
 
 /* ---------- start ---------- */
 (async()=>{
