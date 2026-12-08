@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="30">
+<meta name="closet-version" content="31">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -145,6 +145,15 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.acts .btn{flex:1}
 #toast{position:fixed;bottom:96px;inset-inline:16px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;text-align:center;z-index:10;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.on{opacity:1}
+#wearsheet{z-index:12}
+#worebanner{background:var(--band);border-radius:20px;padding:12px 14px;margin:0 0 14px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center}
+#worebanner .th{display:flex;gap:3px}#worebanner img{width:40px;height:40px;border-radius:10px;object-fit:cover;background:#fff}
+#worebanner p{margin:0;font-weight:700;font-size:15px}#worebanner .row{grid-column:1/-1;display:flex;gap:8px}#worebanner .btn{flex:1;min-height:44px}#worebanner .ghost{background:var(--bg)}
+.wsrow{display:grid;grid-template-columns:52px minmax(0,1fr);gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.wsrow img{width:52px;height:52px;border-radius:12px;object-fit:cover;background:#fff}
+.wsrow .nm{font-weight:600;font-size:14.5px;margin-bottom:4px}.wsrow .chip{min-height:34px;padding:0 10px;font-size:14px}
+.dayfit.worn{border-color:var(--sage)}.dayfit.worn span{color:#4f7a4c}
+.wfb{font-size:13.5px;color:var(--mute);margin:6px 0 0;border-inline-start:3px solid var(--sage);padding-inline-start:8px}
 .chip .dot{display:inline-block;width:16px;height:16px;border-radius:50%;border:1px solid rgb(0 0 0/.2);vertical-align:-3px;margin-inline-end:6px}
 .chip[aria-pressed=true] .dot{border-color:var(--bg);box-shadow:0 0 0 1.5px var(--bg)}
 #mapedit{z-index:12}
@@ -308,6 +317,7 @@ body.building main{padding-bottom:150px}
     <label class="btn"><svg><use href="#i-cam"/></svg>צילום בגד<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
     <label class="btn alt"><svg><use href="#i-pics"/></svg>מהגלריה<input id="gal" type="file" accept="image/*" multiple hidden></label>
   </div>
+  <div id="worebanner" hidden></div>
   <button id="openroom" class="btn"><svg><use href="#i-hanger"/></svg>חדר ההלבשה</button>
   <div id="prog" aria-live="polite"></div>
   <div id="seg" class="seg"></div>
@@ -510,6 +520,15 @@ body.building main{padding-bottom:150px}
   </div>
   <div class="acts"><button id="me-addwall" class="ghost">+ חלק חדש בארון</button><button id="me-reset" class="ghost">איפוס לברירת המחדל</button><button id="me-close" class="btn">סיום</button></div>
 </div></div>
+<div id="wearsheet" class="sheet" hidden><div>
+  <h3 id="ws-title" style="font-size:22px">לבשתי את הלוק</h3>
+  <p class="mute" style="margin:4px 0 6px;font-size:14px">לכל בגד: חזר לארון (היה די נקי) או הלך לכביסה.</p>
+  <div id="ws-items"></div>
+  <label class="f">איך היה?</label><div id="ws-rate" class="stars"></div>
+  <label class="f" for="ws-note">משוב <span class="mute" style="font-weight:400;font-size:13px">(לא חובה)</span></label>
+  <textarea id="ws-note" rows="3" placeholder="למשל: היה נוח, קצת חם, קיבלתי מחמאות, הנעליים לחצו"></textarea>
+  <div class="acts"><button id="ws-save" class="btn">שמירה</button><button id="ws-close" class="ghost">ביטול</button></div>
+</div></div>
 <div id="cal" class="sheet" hidden><div>
   <h3 style="font-size:22px">לוח הלוקים</h3>
   <div class="calnav"><button id="calprev" aria-label="חודש קודם">›</button><strong id="calmonth"></strong><button id="calnext" aria-label="חודש הבא">‹</button></div>
@@ -548,7 +567,7 @@ body.building main{padding-bottom:150px}
   <div class="stage" id="stagewrap" style="position:relative"><button id="stagefull" aria-label="מסך מלא"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button><div id="stage" style="position:absolute;inset:0"></div></div>
   <div class="zbar"><strong id="tro-zt">כל הבגדים</strong><button id="tro-zall" class="chip" hidden>הצגת הכל</button></div>
   <div class="tstrip" id="tro-pick"></div>
-  <div class="acts"><button id="tro-plan" class="btn" hidden></button><button id="tro-unplan" class="ghost" hidden>ביטול הבחירה</button><button id="tro-clear" class="ghost">רק הלבשה תחתונה</button><button id="tro-close" class="ghost">סגירה</button></div>
+  <div class="acts"><button id="tro-plan" class="btn" hidden></button><button id="tro-wore" class="btn alt" hidden>✓ לבשתי</button><button id="tro-unplan" class="ghost" hidden>ביטול הבחירה</button><button id="tro-clear" class="ghost">רק הלבשה תחתונה</button><button id="tro-close" class="ghost">סגירה</button></div>
 </div></div>
 <div id="toast" role="status"></div>
 <div id="upd" hidden>✨ יש גרסה חדשה של האפליקציה<button id="updgo">לעדכן עכשיו</button></div>
@@ -687,7 +706,7 @@ function applyWeather(){
 function show(v){view=v;document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));if(v==='set'){$('#key').value=pref('key');$('#city').value=pref('city');$('#autotag').checked=pref('autotag')!=='off';$('#shoepair').checked=pairOn();$('#setmsg').textContent='';renderTypes()}scrollTo(0,0)}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('#gear').onclick=()=>show('set');$('#closeset').onclick=()=>show('closet');
-window.goBack=()=>{if(!$('#mapedit').hidden){$('#mapedit').hidden=true;return true}if(!$('#cal').hidden){$('#cal').hidden=true;return true}if(!$('#figfull').hidden){closeFull();return true}if(!$('#bulk').hidden){$('#bulk').hidden=true;return true}if(selMode){exitSel();return true}if(!$('#tryon').hidden){$('#tryon').hidden=true;return true}if(!$('#viewer').hidden){closeViewer();return true}if(!$('#mapsheet').hidden){$('#mapsheet').hidden=true;return true}if(!$('#sheet').hidden){closeSheet();return true}if(view!=='closet'){show('closet');return true}return false};
+window.goBack=()=>{if(!$('#wearsheet').hidden){$('#wearsheet').hidden=true;return true}if(!$('#mapedit').hidden){$('#mapedit').hidden=true;return true}if(!$('#cal').hidden){$('#cal').hidden=true;return true}if(!$('#figfull').hidden){closeFull();return true}if(!$('#bulk').hidden){$('#bulk').hidden=true;return true}if(selMode){exitSel();return true}if(!$('#tryon').hidden){$('#tryon').hidden=true;return true}if(!$('#viewer').hidden){closeViewer();return true}if(!$('#mapsheet').hidden){$('#mapsheet').hidden=true;return true}if(!$('#sheet').hidden){closeSheet();return true}if(view!=='closet'){show('closet');return true}return false};
 
 function chips(el,list){el.innerHTML=list.map(x=>`<button type="button" class="chip" aria-pressed="false">${esc(x)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const on=b.getAttribute('aria-pressed')==='true';if(el.dataset.single)el.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',on?'false':'true')}}
 const picked=el=>[...el.querySelectorAll('.chip[aria-pressed=true]')].map(b=>b.textContent);
@@ -848,7 +867,7 @@ function renderCloset(){
 }
 $('#seg').onclick=e=>{const b=e.target.closest('[data-s]');if(b){sfilter=b.dataset.s;filter='הכל';renderCloset()}};
 $('#washall').onclick=async()=>{for(const i of items.filter(i=>stOf(i)==='laundry'))await put('items',{...i,status:'closet'});await reload();toast('הכביסה חזרה לארון ✓')};
-async function reload(){items=(await all('items')).filter(i=>ownerOf(i)===WHO()).sort((a,b)=>b.created-a.created);build=build.filter(id=>items.some(i=>i.id===id));looks=(await all('looks')).filter(l=>ownerOf(l)===WHO()).sort((a,b)=>b.created-a.created);renderCloset();renderFavs();renderPlan();if(typeof renderBuild==='function')renderBuild()}
+async function reload(){items=(await all('items')).filter(i=>ownerOf(i)===WHO()).sort((a,b)=>b.created-a.created);build=build.filter(id=>items.some(i=>i.id===id));looks=(await all('looks')).filter(l=>ownerOf(l)===WHO()).sort((a,b)=>b.created-a.created);renderCloset();renderFavs();renderPlan();if(typeof renderBuild==='function')renderBuild();if(typeof renderBanner==='function')renderBanner()}
 $('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(b){filter=b.dataset.c;renderCloset()}};
 let tapT=null,tapId='';
 $('#grid').onclick=e=>{const b=e.target.closest('.card');if(!b)return;if(lpFired){lpFired=false;return}if(selMode){toggleSel(b.dataset.id);return}
@@ -880,9 +899,9 @@ $('#bpreview').onclick=()=>{openTry(build,buildDate||ymdOff(1))};
 async function saveOutfits(){await put('kv',{...outfits},kvKey('outfits'))}
 async function confirmPlan(){if(!planDate)return;const ids=[...tryIds];if(!ids.length){toast('לא נבחרו בגדים');return}
   outfits[planDate]={ids,saved:Date.now()};await saveOutfits();const lbl=heDay(planDate);
-  build=[];buildDate='';$('#tryon').hidden=true;renderCloset();renderBuild();renderDays();toast(`הבגדים ל${shortDay(planDate)} נשמרו ✓`)}
+  build=[];buildDate='';$('#tryon').hidden=true;renderCloset();renderBuild();renderDays();renderBanner();toast(`הבגדים ל${shortDay(planDate)} נשמרו ✓`)}
 $('#tro-plan').onclick=confirmPlan;
-$('#tro-unplan').onclick=async()=>{if(!planDate)return;delete outfits[planDate];await saveOutfits();$('#tryon').hidden=true;renderDays();toast('הבחירה בוטלה')};
+$('#tro-unplan').onclick=async()=>{if(!planDate)return;delete outfits[planDate];await saveOutfits();$('#tryon').hidden=true;renderDays();renderBanner();toast('הבחירה בוטלה')};
 /* ---------- month calendar ---------- */
 let calY=0,calM=0;
 function openCal(){const d=new Date();calY=d.getFullYear();calM=d.getMonth();renderCal();$('#cal').hidden=false}
@@ -1371,7 +1390,7 @@ FF.addEventListener('pointermove',e=>{if(!drag)return;ang=drag.a+(e.clientX-drag
 FF.addEventListener('pointerup',()=>drag=null);FF.addEventListener('pointercancel',()=>drag=null);
 function __unused(){
 }
-function openTry(ids,date){planDate=date||'';tryIds=[];tryZone='';ids.forEach(addTry);$('#tro-plan').hidden=!planDate;$('#tro-plan').textContent=planDate?`אישור ל${shortDay(planDate)}`:'';$('#tro-unplan').hidden=!(planDate&&outfits[planDate]);$('#tryon').hidden=false;$('#tryon>div').scrollTop=0;renderFigure()}
+function openTry(ids,date){planDate=date||'';tryIds=[];tryZone='';ids.forEach(addTry);$('#tro-plan').hidden=!planDate;$('#tro-plan').textContent=planDate?`אישור ל${shortDay(planDate)}`:'';$('#tro-unplan').hidden=!(planDate&&outfits[planDate]);$('#tro-wore').hidden=!(planDate&&outfits[planDate]&&planDate<=ymdOff(0));$('#tro-wore').textContent=planDate&&outfits[planDate]&&outfits[planDate].worn?'✓ עדכון הלבישה':'✓ לבשתי';$('#tryon').hidden=false;$('#tryon>div').scrollTop=0;renderFigure()}
 $('#tro-pick').onclick=e=>{const b=e.target.closest('[data-t]');if(b){addTry(b.dataset.t);renderFigure()}};
 $('#tro-clear').onclick=()=>{tryIds=[];renderFigure()};
 $('#tro-close').onclick=()=>$('#tryon').hidden=true;
@@ -1401,10 +1420,42 @@ function lookHTML(o,attr){const its=o.item_ids.map(id=>items.find(x=>x.id===id))
   return `<article class="look" data-ids="${esc(its.map(x=>x.id).join(','))}"><div class="col n${Math.min(its.length,4)}">${its.slice(0,4).map(x=>`<img src="${esc(src(x))}" alt="${esc(dn(x))}">`).join('')}</div><div class="lb">${o.context?`<div class="ctx">${esc(o.context)}</div>`:''}<h3><svg><use href="#i-spark"/></svg>${esc(o.title)}</h3><p>${esc(o.why)}</p>${o.tip?`<p class="tip">${esc(o.tip)}</p>`:''}<p class="names">${its.map(x=>`<span class="it">${esc(dn(x))}${away(x)}${x.place?` <b class="where">← ${esc(x.place)}</b>`:''}</span>`).join('')}</p><div class="lookacts"><button class="ghost" data-wear>✓ לבשתי את זה</button><button class="ghost" data-try>לראות עליי</button>${attr}</div><div class="wearslot"></div></div></article>`}
 function ready(){if(avail().length<3){toast('צריך לפחות 3 פריטים זמינים בארון');return false}return true}
 /* ---------- "I wore it": back to the closet or to the laundry ---------- */
+/* ---------- "I wore it": back to the closet or to the laundry, plus a rating and a note ---------- */
+let wsIds=[],wsDate='',wsTo={},wsRate=0;
+function openWear(ids,date){wsIds=ids.filter(id=>items.some(x=>x.id===id));if(!wsIds.length){toast('הבגדים כבר לא בארון');return}wsDate=date||'';
+  const prev=wsDate&&outfits[wsDate]&&outfits[wsDate].worn;wsTo={};wsIds.forEach(id=>{const it=items.find(x=>x.id===id);wsTo[id]=prev&&prev.to&&prev.to[id]?prev.to[id]:(toWash(it)?'laundry':'closet')});
+  wsRate=prev?prev.rating||0:0;$('#ws-note').value=prev?prev.note||'':'';
+  $('#ws-title').textContent=wsDate?`לבשתי את הלוק של ${shortDay(wsDate).replace(/^־/,'')}`:'לבשתי את הלוק';renderWear2();$('#wearsheet').hidden=false;$('#wearsheet>div').scrollTop=0}
+function renderWear2(){$('#ws-items').innerHTML=wsIds.map(id=>{const it=items.find(x=>x.id===id);return`<div class="wsrow"><img src="${esc(src(it))}" alt=""><div><div class="nm">${esc(dn(it))}</div><div class="chips" data-wsid="${esc(id)}"><button type="button" class="chip" data-to="closet" aria-pressed="${wsTo[id]==='closet'}">חזר לארון</button><button type="button" class="chip" data-to="laundry" aria-pressed="${wsTo[id]==='laundry'}">לכביסה</button></div></div></div>`}).join('');
+  $('#ws-rate').innerHTML=[1,2,3,4,5].map(k=>`<button type="button" data-wr="${k}" aria-pressed="${k<=wsRate}" aria-label="${k} מתוך 5">${HEART}</button>`).join('')}
+$('#ws-items').onclick=e=>{const b=e.target.closest('[data-to]');if(!b)return;wsTo[b.parentElement.dataset.wsid]=b.dataset.to;renderWear2()};
+$('#ws-rate').onclick=e=>{const b=e.target.closest('[data-wr]');if(b){const k=+b.dataset.wr;wsRate=wsRate===k?0:k;renderWear2()}};
+$('#ws-close').onclick=()=>$('#wearsheet').hidden=true;
+$('#wearsheet').onclick=e=>{if(e.target.id==='wearsheet')$('#wearsheet').hidden=true};
+$('#ws-save').onclick=async e=>{const btn=e.currentTarget;btn.disabled=true;const note=$('#ws-note').value.trim().slice(0,400);
+  try{const at=wsDate&&wsDate<ymdOff(0)?parseYmd(wsDate).getTime()+12*36e5:Date.now();const prev=wsDate&&outfits[wsDate]&&outfits[wsDate].worn;
+    for(const id of wsIds){const it=items.find(x=>x.id===id);if(!it)continue;let worn=[...(it.worn||[])];if(prev&&prev.at)worn=worn.filter(t=>t!==prev.at);worn.push(at);
+      await put('items',{...it,status:wsTo[id],worn:worn.slice(-400),lentTo:'',lentAt:0})}
+    const entry={at,rating:wsRate,note,to:{...wsTo}};
+    if(wsDate&&outfits[wsDate]){outfits[wsDate].worn=entry;await saveOutfits()}
+    const log=(await kv(kvKey('wearlog')).catch(()=>null))||[];log.push({date:wsDate||ymd(new Date(at)),ids:[...wsIds],...entry});await put('kv',log.slice(-200),kvKey('wearlog'));
+    $('#wearsheet').hidden=true;$('#tryon').hidden=true;await reload();renderDays();renderBanner();toast(wsTo&&Object.values(wsTo).includes('laundry')?'נרשם ✓ · מה שבכביסה מחכה בלשונית „בכביסה״':'נרשם ✓')}
+  catch(err){console.error(err);toast('השמירה לא הצליחה')}finally{btn.disabled=false}};
+$('#tro-wore').onclick=()=>{if(planDate&&outfits[planDate])openWear(outfits[planDate].ids,planDate)};
+/* home banner: today's (or yesterday's) chosen look not marked yet */
+function renderBanner(){const bn=$('#worebanner');const cand=[ymdOff(0),ymdOff(-1)].find(v=>outfits[v]&&!outfits[v].worn&&!outfits[v].skip);
+  if(!cand){bn.hidden=true;return}const its=outfits[cand].ids.map(id=>items.find(x=>x.id===id)).filter(Boolean);if(!its.length){bn.hidden=true;return}
+  bn.innerHTML=`<div class="th">${its.slice(0,3).map(i=>`<img src="${esc(src(i))}" alt="">`).join('')}</div><p>${cand===ymdOff(0)?'לבשת היום את הלוק שבחרת?':'לבשת אתמול את הלוק שבחרת?'}</p><div class="row"><button class="btn" data-bwore="${cand}">✓ כן, לעדכון</button><button class="ghost" data-bskip="${cand}">לא לבשתי</button></div>`;bn.hidden=false}
+$('#worebanner').onclick=async e=>{const w=e.target.closest('[data-bwore]');if(w){openWear(outfits[w.dataset.bwore].ids,w.dataset.bwore);return}
+  const k=e.target.closest('[data-bskip]');if(k){outfits[k.dataset.bskip].skip=true;await saveOutfits();renderBanner()}};
+/* recent feedback goes to the stylist */
+async function feedbackText(){const log=(await kv(kvKey('wearlog')).catch(()=>null))||[];const rec=log.filter(l=>l.note||l.rating).slice(-12);
+  if(!rec.length)return'';return'\nRECENT FEEDBACK after wearing (learn from it — repeat what worked, avoid what did not):\n'+rec.map(l=>`- ${l.date}: ${l.ids.map(id=>{const it=items.find(x=>x.id===id);return it?dn(it):'?'}).join(' + ')} | rating ${l.rating||'?'}/5${l.note?` | "${l.note}"`:''}`).join('\n')}
 const toWash=i=>!(/מעיל|ז׳קט|נעל|תיק|אקססור|ג׳ינס|צעיף/.test(i.category+' '+i.name)||accOf(i));
 document.addEventListener('click',async e=>{
   const wb=e.target.closest('[data-wear]');
-  if(wb){const art=wb.closest('.look'),slot=art.querySelector('.wearslot');if(slot.innerHTML){slot.innerHTML='';return}
+  if(wb){const art=wb.closest('.look');openWear(art.dataset.ids.split(','),'');return}
+  if(false){const art=wb.closest('.look'),slot=art.querySelector('.wearslot');if(slot.innerHTML){slot.innerHTML='';return}
     const its=art.dataset.ids.split(',').map(id=>items.find(x=>x.id===id)).filter(Boolean);
     slot.innerHTML=`<div class="wearbox"><strong>מה קרה עם הבגדים?</strong>${its.map(i=>`<div class="wr" data-id="${esc(i.id)}"><span>${esc(dn(i))}</span><div class="chips"><button type="button" class="chip" data-to="closet" aria-pressed="${!toWash(i)}">לארון</button><button type="button" class="chip" data-to="laundry" aria-pressed="${toWash(i)}">לכביסה</button></div></div>`).join('')}<div class="acts"><button class="btn" data-wearok>שמירה</button></div></div>`;return}
   const tb=e.target.closest('.wr [data-to]');
@@ -1422,7 +1473,7 @@ $('#go').onclick=e=>{if(!ready())return;
   if(!parts.length){toast('בחרי לפחות כיוון אחד');return}
   lastCtx=parts.join(' · ');
   busy(e.currentTarget,'הסטייליסטית חושבת…',async()=>{
-    const r=await claude(`You are a personal stylist building outfits ONLY from her own closet.\n\nCLOSET (id | type | name | colors | style | warmth | formality | notes):\n${catalog()}\n\nREQUEST:\n${parts.join('\n')}\n\nIf a celebrity or genre is named, capture its signature vibe with what she owns and say what defines that style in "why". ${RULES()}\nReturn JSON only: {"outfits":[{"title":"","item_ids":[],"why":"","tip":""}]} with 3 different outfits.`);
+    const r=await claude(`You are a personal stylist building outfits ONLY from her own closet.\n\nCLOSET (id | type | name | colors | style | warmth | formality | notes):\n${catalog()}\n\nREQUEST:\n${parts.join('\n')}\n\n${await feedbackText()}\n\nIf a celebrity or genre is named, capture its signature vibe with what she owns and say what defines that style in "why". ${RULES()}\nReturn JSON only: {"outfits":[{"title":"","item_ids":[],"why":"","tip":""}]} with 3 different outfits.`);
     lastOut=clean(r&&r.outfits);
     $('#results').innerHTML=lastOut.length?lastOut.map((o,i)=>lookHTML(o,`<button class="ghost" data-save="${i}">♡ שמירה לאהובים</button>`)).join(''):'<p class="mute">לא נמצאו שילובים מתאימים. נסי כיוון אחר או הוסיפי עוד בגדים.</p>';
   });
@@ -1435,7 +1486,7 @@ const dayLabel=k=>{const d=new Date();d.setDate(d.getDate()+k);return(k===0?'ה�
 function renderDays(){
   const keep=[...Array(7)].map((_,k)=>({w:$('#dw'+k)&&$('#dw'+k).value,e:$('#de'+k)?$('#de'+k).value:''}));
   $('#days').innerHTML=[...Array(7)].map((_,k)=>{const f=forecast&&forecast[k],v=ymdOff(k),o=outfits[v],oi=o?o.ids.map(id=>items.find(x=>x.id===id)).filter(Boolean):[];
-    const mark=oi.length?`<button class="dayfit" data-dayfit="${v}" aria-label="הבגדים שנבחרו">${oi.slice(0,3).map(i=>`<img src="${esc(src(i))}" alt="">`).join('')}<span>נבחר ✓</span></button>`:`<button class="dayadd" data-dayadd="${v}">+ בחירת בגדים</button>`;
+    const mark=oi.length?`<button class="dayfit${o.worn?' worn':''}" data-dayfit="${v}" aria-label="הבגדים שנבחרו">${oi.slice(0,3).map(i=>`<img src="${esc(src(i))}" alt="">`).join('')}<span>${o.worn?'נלבש ✓':'נבחר ✓'}</span></button>`:`<button class="dayadd" data-dayadd="${v}">+ בחירת בגדים</button>`;
     return`<div class="day"><div class="dayhead"><h3>${esc(dayLabel(k))}</h3>${mark}</div>${f?`<div class="fc">${esc(wText(f))}</div>`:''}<div class="row"><select id="dw${k}" aria-label="מזג אוויר"><option value="">מזג אוויר</option>${WEATHER.map(w=>`<option>${esc(w)}</option>`).join('')}</select><input id="de${k}" type="text" placeholder="לאן? עבודה, ערב בחוץ, בית…"></div></div>`}).join('');
   keep.forEach((v,k)=>{const f=forecast&&forecast[k];$('#dw'+k).value=v.w||(f?wLabel(f):'');$('#de'+k).value=v.e||''});
 }
@@ -1444,7 +1495,7 @@ function renderPlan(){const ds=plan&&Array.isArray(plan.days)?plan.days:[];
 $('#plan').onclick=e=>{if(!ready())return;
   const req=[...Array(7)].map((_,k)=>{const f=forecast&&forecast[k];return{label:dayLabel(k),weather:$('#dw'+k).value,temps:f?wText(f):'',occasion:$('#de'+k).value.trim()}});
   busy(e.currentTarget,'מתכננת את השבוע…',async()=>{
-    const r=await claude(`You are a personal stylist planning a week of outfits ONLY from her own closet.\n\nCLOSET (id | type | name | colors | style | warmth | formality | notes):\n${catalog()}\n\nDAYS:\n${req.map((d,k)=>`${k}: ${d.label} | weather: ${d.weather||'unknown, assume typical Israeli weather for the season'} ${d.temps} | plans: ${d.occasion||'regular day'}`).join('\n')}\n\nOne outfit per day. Avoid repeating the same top, bottom or dress within the week when the closet allows; shoes and bags may repeat. ${RULES()}\nReturn JSON only: {"days":[{"day":0,"title":"","item_ids":[],"why":"","tip":""}]} for all 7 days.`,{max:6000});
+    const r=await claude(`You are a personal stylist planning a week of outfits ONLY from her own closet.\n\nCLOSET (id | type | name | colors | style | warmth | formality | notes):\n${catalog()}\n\nDAYS:\n${req.map((d,k)=>`${k}: ${d.label} | weather: ${d.weather||'unknown, assume typical Israeli weather for the season'} ${d.temps} | plans: ${d.occasion||'regular day'}`).join('\n')}\n\n${await feedbackText()}\n\nOne outfit per day. Avoid repeating the same top, bottom or dress within the week when the closet allows; shoes and bags may repeat. ${RULES()}\nReturn JSON only: {"days":[{"day":0,"title":"","item_ids":[],"why":"","tip":""}]} for all 7 days.`,{max:6000});
     const out=(r&&Array.isArray(r.days)?r.days:[]).map(d=>{const k=+d.day||0;const c=clean([d])[0];return c&&req[k]?{label:req[k].label,weather:[req[k].weather,req[k].temps].filter(Boolean).join(' '),occasion:req[k].occasion,...c}:null}).filter(Boolean);
     if(!out.length){toast('לא התקבלה תוכנית, נסי שוב');return}
     plan={days:out,created:Date.now()};await put('kv',plan,kvKey('plan'));renderPlan();
