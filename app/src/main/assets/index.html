@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="27">
+<meta name="closet-version" content="28">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -145,6 +145,9 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.acts .btn{flex:1}
 #toast{position:fixed;bottom:96px;inset-inline:16px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;text-align:center;z-index:10;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.on{opacity:1}
+.who{display:inline-flex;background:var(--bg);border-radius:999px;padding:3px;gap:2px;margin-top:8px;box-shadow:var(--sh)}
+.who button{border:0;background:none;border-radius:999px;min-height:36px;padding:0 16px;font-weight:700;cursor:pointer;color:var(--mute);font-size:14.5px}
+.who button[aria-pressed=true]{background:var(--plum);color:var(--bg)}
 .ghead{grid-column:1/-1;font-size:20px;margin:10px 0 -4px;display:flex;align-items:baseline;gap:8px}.ghead small{font:600 13px Assistant,sans-serif;color:var(--mute)}.ghead:first-child{margin-top:0}
 .card.picked{outline:3px solid var(--plum);outline-offset:-3px}
 #buildbar{position:fixed;inset-inline:10px;bottom:76px;z-index:6;background:var(--bg);border:2px solid var(--plum);border-radius:20px;padding:8px 10px;box-shadow:var(--sh);max-width:620px;margin:auto;display:grid;gap:6px}
@@ -280,7 +283,7 @@ body.building main{padding-bottom:150px}
     </g>
   </svg>
   <div class="wrap">
-    <div><h1>הארון החכם</h1><div id="status" class="mute">טוען את הארון…</div></div>
+    <div><h1>הארון החכם</h1><div id="status" class="mute">טוען את הארון…</div><div class="who" role="group" aria-label="של מי הארון"><button data-who="her" aria-pressed="true"></button><button data-who="him" aria-pressed="false"></button></div></div>
     <button id="gear" aria-label="הגדרות"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   </div>
 </header>
@@ -356,6 +359,11 @@ body.building main{padding-bottom:150px}
 <section id="v-set" class="wrap panel" hidden>
   <div class="phead"><h2>הגדרות</h2></div>
 
+  <div class="box">
+    <h3>משתמשים</h3>
+    <p class="mute" style="margin:0 0 10px;font-size:14.5px">לכל אחד ארון משלו: בגדים, מפה, לוקים ותכנון שבוע. מחליפים בין הארונות בכפתורים שמתחת לכותרת.</p>
+    <div class="grid2"><div><label class="f" for="name-her" style="margin-top:0">שם (הארון שלה)</label><input id="name-her" type="text" placeholder="שלה"></div><div><label class="f" for="name-him" style="margin-top:0">שם (הארון שלו)</label><input id="name-him" type="text" placeholder="שלו"></div></div>
+  </div>
   <div class="box">
     <h3>בזמן צילום</h3>
     <p class="mute" style="margin:0 0 10px;font-size:14.5px">אם בוחרים כאן מקום וסוג — כל בגד שמצלמים מעכשיו נרשם איתם אוטומטית. כשמסיימים מדף, כדאי להחזיר ל„לא צוין״.</p>
@@ -536,6 +544,23 @@ const num=v=>Math.max(1,Math.min(5,Math.round(+v||3)));
 const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 let tt;function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),3600)}
 
+/* ---------- two users, each with an own closet ---------- */
+const WHO=()=>pref('who')==='him'?'him':'her';const isHim=()=>WHO()==='him';
+const ownerOf=x=>x&&x.owner==='him'?'him':'her';
+const whoName=w=>(pref('name-'+w)||'').trim()||(w==='him'?'שלו':'שלה');
+const kvKey=k=>isHim()?k+'-him':k;
+// feminine -> masculine for words addressed to the user (the stylist herself stays feminine)
+const MASC={'צלמי':'צלם','בחרי':'בחר','לחצי':'לחץ','נסי':'נסה','תהני':'תהנה','בדקי':'בדוק','הוסיפי':'הוסף','כתבי':'כתוב','מלאי':'מלא','תמלאי':'תמלא','שתאהבי':'שתאהב','אוהבת':'אוהב','לובשת':'לובש','מעדיפה':'מעדיף','עלייך':'עליך'};
+const MASCRE=new RegExp('(^|[\\s(„"\'·—–-])('+Object.keys(MASC).join('|')+')(?=$|[\\s,.!?:)״"\'·—–-])','g');
+const masc=t=>t.replace(MASCRE,(m,a,w)=>a+MASC[w]);
+const textOrig=new WeakMap();
+function applyWording(root){const him=isHim();const w=document.createTreeWalker(root||document.body,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.parentElement&&!n.parentElement.closest('script,style,#stage,#ffstage')?1:2});
+  let n;while(n=w.nextNode()){if(!textOrig.has(n))textOrig.set(n,n.nodeValue);const o=textOrig.get(n),v=him?masc(o):o;if(n.nodeValue!==v)n.nodeValue=v}
+  document.querySelectorAll('[placeholder]').forEach(e=>{if(!e.dataset.ph)e.dataset.ph=e.placeholder;const v=him?masc(e.dataset.ph):e.dataset.ph;if(e.placeholder!==v)e.placeholder=v})}
+new MutationObserver(ms=>{if(!isHim())return;for(const m of ms){for(const nd of m.addedNodes){if(nd.nodeType===3){textOrig.set(nd,nd.nodeValue);const v=masc(nd.nodeValue);if(v!==nd.nodeValue)nd.nodeValue=v}else if(nd.nodeType===1&&!nd.closest('#stage,#ffstage'))applyWording(nd)}
+  if(m.type==='characterData'){const nd=m.target;const v=masc(nd.nodeValue);if(v!==nd.nodeValue)nd.nodeValue=v}}}).observe(document.body,{childList:true,subtree:true,characterData:true});
+function renderWho(){document.querySelectorAll('[data-who]').forEach(b=>{b.textContent=whoName(b.dataset.who);b.setAttribute('aria-pressed',b.dataset.who===WHO())})}
+
 /* ---------- storage on the phone (IndexedDB) ---------- */
 const idb=new Promise((res,rej)=>{const r=indexedDB.open('closet',1);r.onupgradeneeded=()=>{const d=r.result;d.createObjectStore('items',{keyPath:'id'});d.createObjectStore('looks',{keyPath:'id'});d.createObjectStore('kv')};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
 async function tx(store,mode,fn){const d=await idb;return new Promise((res,rej)=>{const t=d.transaction(store,mode);const r=fn(t.objectStore(store));t.oncomplete=()=>res(r&&r.result);t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error)})}
@@ -557,6 +582,7 @@ function http(method,url,headers,body){
 }
 const b64=blob=>new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(String(f.result).split(',')[1]);f.onerror=rej;f.readAsDataURL(blob)});
 async function claude(prompt,{images=[],models=MODELS_MAIN,max=4000}={}){
+  if(isHim())prompt=prompt.replace(/a woman \(feminine forms\)/g,'a man (masculine forms)').replace(/\bher\b/g,'his').replace(/\bshe\b/g,'he').replace(/\bShe\b/g,'He')+'\nThe closet belongs to a man: think menswear.';
   const key=pref('key').trim();if(!key)throw{code:'nokey'};
   const content=[];for(const b of images)content.push({type:'image',source:{type:'base64',media_type:'image/jpeg',data:await b64(b)}});
   content.push({type:'text',text:prompt});
@@ -630,13 +656,18 @@ const MAP=[
  {wall:'ממול — בארון שלו',cols:[
   {name:'התלייה שלה',cells:[M('ממול','תפזורת','loose',1,'ממול · תפזורת מעל התלייה'),M('ממול','תלייה','hang',5)]},
   {name:'ארון נעליים',cells:[M('ארון נעליים','מדף בגדים','shelf',1,'ארון נעליים · מדף בגדים מעל'),...rng(12).map(k=>M('ארון נעליים',`${k}`,'shoe',.32,`ארון נעליים · שורה ${k}`))]}]}];
-const MAPPLACES=MAP.flatMap(w=>w.cols.flatMap(c=>c.cells.map(x=>x.place)));
+const HISMAP=[
+ {wall:'הארון שלו',cols:[
+  {name:'שורה 1',cells:[M('שורה 1','תלייה','hang',3.4),M('שורה 1','מדף 1','shelf',1),M('שורה 1','מדף 2','shelf',1),...rng(2).map(k=>M('שורה 1',`תחתונים ${k}`,'drawer',.6,`שורה 1 · מגירת תחתונים ${k}`)),...rng(2).map(k=>M('שורה 1',`נעליים ${k}`,'drawer',.6,`שורה 1 · מגירת נעליים ${k}`))]},
+  {name:'שורה 2',cells:[...rng(6).map(k=>M('שורה 2',`מדף ${k}`,'shelf',.9)),M('שורה 2','נעליים','drawer',.8,'שורה 2 · מגירת נעליים')]}]}];
+const curMap=()=>isHim()?HISMAP:MAP;
+const mapPlaces=()=>curMap().flatMap(w=>w.cols.flatMap(c=>c.cells.map(x=>x.place)));
 let mapMode='shoot',mapSel='',placeFilter='',shPlace='';
 function placeLabel(p){if(!p)return'לא צוין';const i=p.indexOf(' · ');return i>0?`${p.slice(i+3)}<small>${esc(p.slice(0,i))}</small>`:esc(p)}
 function renderMap(){
   const cnt={};items.forEach(i=>{if(i.place)cnt[i.place]=(cnt[i.place]||0)+1});
-  $('#mapbox').innerHTML=MAP.map(w=>`<div class="wall">${esc(w.wall)}</div><div class="map">${w.cols.map(c=>`<div class="mcol"><h4>${esc(c.name)}</h4>${c.cells.map(x=>`<button class="cell ${x.kind}" style="flex:${x.g} 1 0" data-p="${esc(x.place)}" aria-pressed="${x.place===mapSel}" aria-label="${esc(x.place)}">${esc(x.label)}${cnt[x.place]?`<b class="n">${cnt[x.place]}</b>`:''}</button>`).join('')}</div>`).join('')}</div>`).join('');
-  const extra=places.filter(p=>!MAPPLACES.includes(p));
+  $('#mapbox').innerHTML=curMap().map(w=>`<div class="wall">${esc(w.wall)}</div><div class="map">${w.cols.map(c=>`<div class="mcol"><h4>${esc(c.name)}</h4>${c.cells.map(x=>`<button class="cell ${x.kind}" style="flex:${x.g} 1 0" data-p="${esc(x.place)}" aria-pressed="${x.place===mapSel}" aria-label="${esc(x.place)}">${esc(x.label)}${cnt[x.place]?`<b class="n">${cnt[x.place]}</b>`:''}</button>`).join('')}</div>`).join('')}</div>`).join('');
+  const mp=mapPlaces(),extra=places.filter(p=>!mp.includes(p));
   $('#extra').innerHTML=extra.length?extra.map(p=>`<button class="chip" data-p="${esc(p)}" aria-pressed="${p===mapSel}">${esc(p)}${cnt[p]?` <small>${cnt[p]}</small>`:''}</button>`).join(''):'<span class="mute" style="font-size:14px">אפשר להוסיף כאן מקום שלא מופיע במפה.</span>';
 }
 function openMap(mode,sel){mapMode=mode;mapSel=sel||'';$('#map-title').textContent=mode==='filter'?'מה יש איפה?':mode==='item'?'איפה הבגד הזה?':'מאיפה מצלמים עכשיו?';$('#map-none').textContent=mode==='filter'?'כל הארון':'ללא מקום';renderMap();$('#mapsheet').hidden=false;$('#mapsheet>div').scrollTop=0}
@@ -683,7 +714,7 @@ function renderCloset(){
 }
 $('#seg').onclick=e=>{const b=e.target.closest('[data-s]');if(b){sfilter=b.dataset.s;filter='הכל';renderCloset()}};
 $('#washall').onclick=async()=>{for(const i of items.filter(i=>stOf(i)==='laundry'))await put('items',{...i,status:'closet'});await reload();toast('הכביסה חזרה לארון ✓')};
-async function reload(){items=(await all('items')).sort((a,b)=>b.created-a.created);build=build.filter(id=>items.some(i=>i.id===id));looks=(await all('looks')).sort((a,b)=>b.created-a.created);renderCloset();renderFavs();renderPlan();if(typeof renderBuild==='function')renderBuild()}
+async function reload(){items=(await all('items')).filter(i=>ownerOf(i)===WHO()).sort((a,b)=>b.created-a.created);build=build.filter(id=>items.some(i=>i.id===id));looks=(await all('looks')).filter(l=>ownerOf(l)===WHO()).sort((a,b)=>b.created-a.created);renderCloset();renderFavs();renderPlan();if(typeof renderBuild==='function')renderBuild()}
 $('#cats').onclick=e=>{const b=e.target.closest('[data-c]');if(b){filter=b.dataset.c;renderCloset()}};
 let tapT=null,tapId='';
 $('#grid').onclick=e=>{const b=e.target.closest('.card');if(!b)return;if(lpFired){lpFired=false;return}if(selMode){toggleSel(b.dataset.id);return}
@@ -712,7 +743,7 @@ $('#bthumbs').onclick=e=>{const b=e.target.closest('[data-b]');if(b){build=build
 $('#bdate').onchange=e=>{buildDate=e.target.value||ymdOff(1)};
 $('#bclear').onclick=()=>{build=[];buildDate='';renderCloset();renderBuild()};
 $('#bpreview').onclick=()=>{openTry(build,buildDate||ymdOff(1))};
-async function saveOutfits(){await put('kv',{...outfits},'outfits')}
+async function saveOutfits(){await put('kv',{...outfits},kvKey('outfits'))}
 async function confirmPlan(){if(!planDate)return;const ids=[...tryIds];if(!ids.length){toast('לא נבחרו בגדים');return}
   outfits[planDate]={ids,saved:Date.now()};await saveOutfits();const lbl=heDay(planDate);
   build=[];buildDate='';$('#tryon').hidden=true;renderCloset();renderBuild();renderDays();toast(`הבגדים ל${shortDay(planDate)} נשמרו ✓`)}
@@ -817,7 +848,7 @@ async function addItem(file){
   if(autoOn()){try{const a=await tag(photo);t={...a,category:pre||a.category}}catch(e){tagErr=e}}
   const it0={...t,photo};const sa=SLEEVED.includes(kindOf(it0).shape)?await detectSleeve(photo):'';
   let ph=photo,single=null;if(pairOn()&&kindOf(it0).slot==='shoes'){try{ph=await mirrorPair(photo);single=photo}catch(e){}}
-  await put('items',{id:newId('i'),photo:ph,photoSingle:single,...t,sleeveAuto:sa,place:pref('place'),created:Date.now()});
+  await put('items',{id:newId('i'),owner:WHO(),photo:ph,photoSingle:single,...t,sleeveAuto:sa,place:pref('place'),created:Date.now()});
 }
 async function addFiles(files){
   if(!files.length)return;let bad=0;tagErr=null;const verb=autoOn()?'מוסיפה ומתייגת':'מוסיפה';
@@ -1115,7 +1146,7 @@ function addTry(id){const it=items.find(x=>x.id===id);if(!it)return;if(tryIds.in
   const k=kindOf(it).slot;tryIds=tryIds.filter(x=>{const o=items.find(y=>y.id===x);if(!o)return false;const s2=kindOf(o).slot;
     return s2!==k&&!(k==='dress'&&(s2==='top'||s2==='bottom'))&&!((k==='top'||k==='bottom')&&s2==='dress')});tryIds.push(id)}
 let figSeq=0;
-async function renderFigure(){const seq=++figSeq;
+async function renderFigure(){const seq=++figSeq;const male=isHim();
   const sel0=await Promise.all(tryIds.map(id=>items.find(x=>x.id===id)).filter(Boolean).map(ensureSleeve));
   const pantsOver=sel0.some(x=>kindOf(x).shape==='pants'&&!['skinny','cropped','shorts'].includes(cutOf(x)));
   const pos=x=>{const sl=kindOf(x).slot;return sl==='shoes'&&pantsOver?-1:ORDER.indexOf(sl)};
@@ -1124,7 +1155,7 @@ async function renderFigure(){const seq=++figSeq;
   const wp=await Promise.all(its.map(it=>kindOf(it).shape==='pants'?warpPants(it):null));
   let defs='<filter id="nowhite" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  -1.25 -1.25 -1.25 0 3.45"/></filter><linearGradient id="shade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity=".22"/><stop offset=".35" stop-color="#000" stop-opacity="0"/><stop offset=".7" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".2"/></linearGradient>'
     +'<linearGradient id="skin" x1="0" x2="1"><stop offset="0" stop-color="'+SKIN2+'"/><stop offset=".45" stop-color="'+SKIN+'"/><stop offset="1" stop-color="'+SKIN2+'"/></linearGradient>'
-    +'<linearGradient id="hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+HAIR+'"/><stop offset="1" stop-color="'+HAIR2+'"/></linearGradient>';
+    +'<linearGradient id="hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="'+(male?'#6b4b35':HAIR)+'"/><stop offset="1" stop-color="'+(male?'#3e2a1d':HAIR2)+'"/></linearGradient>';
   let gar='',post='';
   const BB={pants:[50,194,100,242],skirt:[56,192,88,106],dress:[48,84,104,248]};
   its.forEach((it,n)=>{const k=kindOf(it),bb=BB[k.shape];
@@ -1139,27 +1170,27 @@ async function renderFigure(){const seq=++figSeq;
     const piece=`<g class="gar" style="animation-delay:${.08+n*.12}s">`+garPaths(it,k).map((d,q)=>`<path d="${d}" fill="${cols[n]}"/><path d="${d}" fill="url(#pt${n}${k.slot==='shoes'?(q%2?'b':'a'):''})" opacity="${wp[n]?1:.82}"/><path d="${d}" fill="url(#shade)" stroke="rgb(0 0 0/.22)" stroke-width=".9"/>`).join('')+(EXTRA[k.shape]||'')+(ACCX[k.shape]||'')+'</g>';if(POST.includes(k.slot))post+=piece;else gar+=piece});
   const leg='M68,206 C64,260 69,300 69,340 C69,380 68,410 68,430 L82,430 C83,400 87,362 89,332 C93,292 100,252 100,224 Z';
   const arm='M62,94 C54,100 52,120 52,140 C50,165 46,190 46,222 L56,224 C58,192 62,166 64,142 C66,124 68,110 70,104 Z';
-  const torso='M93,82 L107,82 C112,88 130,86 138,94 C142,100 136,112 134,120 C132,138 116,150 116,162 C116,180 132,190 132,212 L68,212 C68,190 84,180 84,162 C84,150 68,138 66,120 C64,112 58,100 62,94 C70,86 88,88 93,82 Z';
+  const torso=male?'M93,82 L107,82 C114,87 134,86 140,94 C144,104 138,118 136,128 C133,150 128,172 130,212 L70,212 C72,172 67,150 64,128 C62,118 56,104 60,94 C66,86 86,87 93,82 Z':'M93,82 L107,82 C112,88 130,86 138,94 C142,100 136,112 134,120 C132,138 116,150 116,162 C116,180 132,190 132,212 L68,212 C68,190 84,180 84,162 C84,150 68,138 66,120 C64,112 58,100 62,94 C70,86 88,88 93,82 Z';
   const svg=`<svg viewBox="-10 18 220 440" preserveAspectRatio="xMidYMid meet" aria-label="דמות עם הבגדים שנבחרו"><defs>${defs}</defs>
   <ellipse cx="100" cy="448" rx="62" ry="7" fill="rgb(90 50 40/.18)"/>
   <g class="fig">
-   <path class="hairb" d="M100,28 C75,28 69,50 71,80 C73,112 69,142 64,164 C80,170 92,163 100,152 C108,163 120,170 136,164 C131,142 127,112 129,80 C131,50 125,28 100,28 Z" fill="url(#hair)"/>
+   ${male?'':'<path class="hairb" d="M100,28 C75,28 69,50 71,80 C73,112 69,142 64,164 C80,170 92,163 100,152 C108,163 120,170 136,164 C131,142 127,112 129,80 C131,50 125,28 100,28 Z" fill="url(#hair)"/>'}
    ${pair(leg).map(d=>`<path d="${d}" fill="url(#skin)"/>`).join('')}
    ${pair('M67,426 L83,426 C85,432 85,438 79,441 L67,441 C63,438 63,430 67,426 Z').map(d=>`<path d="${d}" fill="${SKIN2}"/>`).join('')}
    ${pair(arm).map(d=>`<path d="${d}" fill="url(#skin)"/>`).join('')}
    <path d="${torso}" fill="url(#skin)"/>
    <path d="M93,64 L107,64 L108,88 L92,88 Z" fill="${SKIN2}"/>
-   <path d="M80,108 C86,104 96,106 100,112 C104,106 114,104 120,108 C122,118 118,126 112,126 L88,126 C82,126 78,118 80,108 Z" fill="${UNDER}"/>
-   <path d="M70,196 L130,196 C128,210 116,222 104,228 L96,228 C84,222 72,210 70,196 Z" fill="${UNDER}"/>
+   ${male?`<path d="M68,196 L132,196 L132,230 L104,230 L100,218 L96,230 L68,230 Z" fill="#59636e"/><path d="M68,196 L132,196 L132,202 L68,202 Z" fill="#3c444d"/>`:`<path d="M80,108 C86,104 96,106 100,112 C104,106 114,104 120,108 C122,118 118,126 112,126 L88,126 C82,126 78,118 80,108 Z" fill="${UNDER}"/>
+   <path d="M70,196 L130,196 C128,210 116,222 104,228 L96,228 C84,222 72,210 70,196 Z" fill="${UNDER}"/>`}
    ${gar}
    ${pair('M50,222 C46,226 46,236 50,240 C54,242 57,236 57,230 Z').map(d=>`<path d="${d}" fill="${SKIN}"/>`).join('')}
    <ellipse cx="100" cy="50" rx="17" ry="21" fill="${SKIN}"/>
    <g class="face"><path d="M89,53 Q93,50.5 97,53 M103,53 Q107,50.5 111,53" fill="none" stroke="#6b4a3a" stroke-width="1.4" stroke-linecap="round"/>
    <path d="M95,62 Q100,65.5 105,62" fill="none" stroke="#c0675c" stroke-width="1.6" stroke-linecap="round"/>
-   <circle cx="88" cy="59" r="3" fill="#f0a4a0" opacity=".45"/><circle cx="112" cy="59" r="3" fill="#f0a4a0" opacity=".45"/></g>
-   <path d="M100,28 C83,28 79,40 81,54 C89,42 104,37 120,50 C121,37 115,28 100,28 Z" fill="url(#hair)"/>
-   ${pair('M82,44 C77,60 79,82 83,96 L88,93 C85,78 85,60 88,48 Z').map(d=>`<path d="${d}" fill="${HAIR}"/>`).join('')}
-   <path class="hairfull" d="M100,27 C78,27 76,44 78,62 C80,80 80,96 84,104 L116,104 C120,96 120,80 122,62 C124,44 122,27 100,27 Z" fill="url(#hair)"/>
+   ${male?'<path d="M88,47.5 L97,46.5 M103,46.5 L112,47.5" stroke="#4a3426" stroke-width="1.8" stroke-linecap="round"/>':'<circle cx="88" cy="59" r="3" fill="#f0a4a0" opacity=".45"/><circle cx="112" cy="59" r="3" fill="#f0a4a0" opacity=".45"/>'}</g>
+   ${male?'<path d="M100,26 C81,26 78,38 80,52 C82,45 85,41 90,39 C96,42 106,42 112,38 C116,41 118,45 120,52 C122,38 119,26 100,26 Z" fill="url(#hair)"/>':`<path d="M100,28 C83,28 79,40 81,54 C89,42 104,37 120,50 C121,37 115,28 100,28 Z" fill="url(#hair)"/>
+   ${pair('M82,44 C77,60 79,82 83,96 L88,93 C85,78 85,60 88,48 Z').map(d=>`<path d="${d}" fill="${HAIR}"/>`).join('')}`}
+   <path class="hairfull" d="${male?'M100,26 C80,26 78,40 80,56 C81,64 84,68 88,70 L112,70 C116,68 119,64 120,56 C122,40 120,26 100,26 Z':'M100,27 C78,27 76,44 78,62 C80,80 80,96 84,104 L116,104 C120,96 120,80 122,62 C124,44 122,27 100,27 Z'}" fill="url(#hair)"/>
    ${post}
    <g class="zones">
     <rect data-z="bottom" x="50" y="200" width="100" height="218"/>
@@ -1257,7 +1288,7 @@ $('#go').onclick=e=>{if(!ready())return;
   });
 };
 $('#results').onclick=async e=>{const b=e.target.closest('[data-save]');if(!b)return;const o=lastOut[+b.dataset.save];
-  try{await put('looks',{id:newId('l'),...o,context:lastCtx,created:Date.now()});b.textContent='♥ נשמר';b.disabled=true;await reload()}catch(err){toast('השמירה לא הצליחה')}};
+  try{await put('looks',{id:newId('l'),owner:WHO(),...o,context:lastCtx,created:Date.now()});b.textContent='♥ נשמר';b.disabled=true;await reload()}catch(err){toast('השמירה לא הצליחה')}};
 
 /* ---------- week ---------- */
 const dayLabel=k=>{const d=new Date();d.setDate(d.getDate()+k);return(k===0?'היום, ':k===1?'מחר, ':'')+d.toLocaleDateString('he-IL',{weekday:'long',day:'numeric',month:'numeric'})};
@@ -1276,7 +1307,7 @@ $('#plan').onclick=e=>{if(!ready())return;
     const r=await claude(`You are a personal stylist planning a week of outfits ONLY from her own closet.\n\nCLOSET (id | type | name | colors | style | warmth | formality | notes):\n${catalog()}\n\nDAYS:\n${req.map((d,k)=>`${k}: ${d.label} | weather: ${d.weather||'unknown, assume typical Israeli weather for the season'} ${d.temps} | plans: ${d.occasion||'regular day'}`).join('\n')}\n\nOne outfit per day. Avoid repeating the same top, bottom or dress within the week when the closet allows; shoes and bags may repeat. ${RULES()}\nReturn JSON only: {"days":[{"day":0,"title":"","item_ids":[],"why":"","tip":""}]} for all 7 days.`,{max:6000});
     const out=(r&&Array.isArray(r.days)?r.days:[]).map(d=>{const k=+d.day||0;const c=clean([d])[0];return c&&req[k]?{label:req[k].label,weather:[req[k].weather,req[k].temps].filter(Boolean).join(' '),occasion:req[k].occasion,...c}:null}).filter(Boolean);
     if(!out.length){toast('לא התקבלה תוכנית, נסי שוב');return}
-    plan={days:out,created:Date.now()};await put('kv',plan,'plan');renderPlan();
+    plan={days:out,created:Date.now()};await put('kv',plan,kvKey('plan'));renderPlan();
   });
 };
 
@@ -1298,14 +1329,23 @@ $('#saveset').onclick=e=>{setPref('key',$('#key').value.trim());setPref('city',$
 window.onUpdate=()=>{$('#upd').hidden=false};
 $('#updgo').onclick=()=>{try{Native.reload()}catch(e){location.reload()}};
 
+/* ---------- switch closet ---------- */
+async function switchWho(w){if(w===WHO())return;setPref('who',w);if(selMode)exitSel();build=[];buildDate='';filter='הכל';placeFilter='';sfilter='closet';lastOut=[];$('#results').innerHTML='';
+  for(const k of Object.keys(outfits))delete outfits[k];try{Object.assign(outfits,await kv(kvKey('outfits'))||{})}catch(e){}
+  try{plan=await kv(kvKey('plan'))||null}catch(e){plan=null}
+  renderWho();applyWording();show('closet');await reload();renderDays();renderPlaces();toast(`הארון ${whoName(w)}`)}
+document.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>switchWho(b.dataset.who));
+['her','him'].forEach(w=>{const e=$('#name-'+w);e.value=pref('name-'+w);e.oninput=()=>{setPref('name-'+w,e.value.trim().slice(0,20));renderWho()}});
+
 /* ---------- start ---------- */
 (async()=>{
   try{const t=await kv('types');if(Array.isArray(t)&&t.length){types=t;if(!pref('mig-slippers')&&!types.includes('נעלי בית')){const k=types.indexOf('נעליים');types.splice(k<0?types.length:k+1,0,'נעלי בית');await put('kv',types,'types')}}}catch(e){}
   setPref('mig-slippers','1');
   try{places=await kv('places')||[]}catch(e){}
   renderPlaces();renderPre();
-  try{Object.assign(outfits,await kv('outfits')||{})}catch(e){}
-  try{plan=await kv('plan')||null;await reload()}catch(e){console.error(e);$('#status').textContent='לא ניתן לפתוח את האחסון בטלפון'}
+  renderWho();applyWording();
+  try{Object.assign(outfits,await kv(kvKey('outfits'))||{})}catch(e){}
+  try{plan=await kv(kvKey('plan'))||null;await reload()}catch(e){console.error(e);$('#status').textContent='לא ניתן לפתוח את האחסון בטלפון'}
   renderDays();loadWeather(false);
 })();
 }
