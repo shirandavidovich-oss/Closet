@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="26">
+<meta name="closet-version" content="27">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -145,6 +145,7 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.acts .btn{flex:1}
 #toast{position:fixed;bottom:96px;inset-inline:16px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;text-align:center;z-index:10;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.on{opacity:1}
+.ghead{grid-column:1/-1;font-size:20px;margin:10px 0 -4px;display:flex;align-items:baseline;gap:8px}.ghead small{font:600 13px Assistant,sans-serif;color:var(--mute)}.ghead:first-child{margin-top:0}
 .card.picked{outline:3px solid var(--plum);outline-offset:-3px}
 #buildbar{position:fixed;inset-inline:10px;bottom:76px;z-index:6;background:var(--bg);border:2px solid var(--plum);border-radius:20px;padding:8px 10px;box-shadow:var(--sh);max-width:620px;margin:auto;display:grid;gap:6px}
 #buildbar .top{display:flex;align-items:center;gap:8px;justify-content:space-between}
@@ -290,17 +291,6 @@ body.building main{padding-bottom:150px}
     <label class="btn"><svg><use href="#i-cam"/></svg>צילום בגד<input id="cam" type="file" accept="image/*" capture="environment" hidden></label>
     <label class="btn alt"><svg><use href="#i-pics"/></svg>מהגלריה<input id="gal" type="file" accept="image/*" multiple hidden></label>
   </div>
-  <div class="here">
-    <div>
-      <div class="lbl"><svg><use href="#i-pin"/></svg>מצלמת מ:</div>
-      <div class="row" style="grid-template-columns:1fr"><button id="placebtn" class="pbtn"></button></div>
-    </div>
-    <div>
-      <div class="lbl"><svg><use href="#i-tag"/></svg>סוג הבגדים:</div>
-      <div class="row" style="grid-template-columns:1fr"><select id="precat" aria-label="סוג הבגדים שמצלמים"></select></div>
-    </div>
-    <p id="shoehint" hidden>צלמי נעל שמאל אחת, גזורה מהרקע — הנעל הימנית תושלם לידה במראה.</p>
-  </div>
   <button id="openroom" class="btn"><svg><use href="#i-hanger"/></svg>חדר ההלבשה</button>
   <div id="prog" aria-live="polite"></div>
   <div id="seg" class="seg"></div>
@@ -317,7 +307,7 @@ body.building main{padding-bottom:150px}
       <path d="M184 20l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="var(--mus)"/><path d="M52 14l2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="var(--acc)"/>
     </svg>
     <h2>הארון עוד ריק</h2>
-    <p class="mute">בחרי למעלה מאיזה מדף ואיזה סוג בגדים מצלמים, ואז צלמי כל בגד לבד — פרוש, על רקע חלק ובאור טוב. מהגלריה אפשר לבחור הרבה תמונות בבת אחת.</p>
+    <p class="mute">צלמי כל בגד לבד — פרוש, על רקע חלק ובאור טוב. מהגלריה אפשר לבחור הרבה תמונות בבת אחת.</p>
   </div>
 </section>
 
@@ -366,6 +356,21 @@ body.building main{padding-bottom:150px}
 <section id="v-set" class="wrap panel" hidden>
   <div class="phead"><h2>הגדרות</h2></div>
 
+  <div class="box">
+    <h3>בזמן צילום</h3>
+    <p class="mute" style="margin:0 0 10px;font-size:14.5px">אם בוחרים כאן מקום וסוג — כל בגד שמצלמים מעכשיו נרשם איתם אוטומטית. כשמסיימים מדף, כדאי להחזיר ל„לא צוין״.</p>
+    <div class="here" style="margin:0">
+    <div>
+      <div class="lbl"><svg><use href="#i-pin"/></svg>מצלמת מ:</div>
+      <div class="row" style="grid-template-columns:1fr"><button id="placebtn" class="pbtn"></button></div>
+    </div>
+    <div>
+      <div class="lbl"><svg><use href="#i-tag"/></svg>סוג הבגדים:</div>
+      <div class="row" style="grid-template-columns:1fr"><select id="precat" aria-label="סוג הבגדים שמצלמים"></select></div>
+    </div>
+    <p id="shoehint" hidden>צלמי נעל שמאל אחת, גזורה מהרקע — הנעל הימנית תושלם לידה במראה.</p>
+  </div>
+  </div>
   <div class="box">
     <h3>סוגי בגדים</h3>
     <p class="mute" style="margin:0 0 10px;font-size:14.5px">הסוגים שמופיעים בבחירה ובסינון. אפשר להוסיף ולהסיר.</p>
@@ -667,7 +672,11 @@ function renderCloset(){
   if(!cats.includes(filter))filter='הכל';
   $('#cats').innerHTML=cats.map(c=>`<button class="chip" aria-pressed="${c===filter}" data-c="${esc(c)}">${esc(c)}${c!=='הכל'?` <small>${n[c]}</small>`:''}</button>`).join('');
   const shown=filter==='הכל'?pool:pool.filter(i=>i.category===filter);
-  $('#grid').innerHTML=shown.map(i=>`<button class="card${stOf(i)!=='closet'?' away':''}${build.includes(i.id)?' picked':''}" data-id="${esc(i.id)}"><b class="chk" aria-hidden="true"></b>${i.category==='לא ממוין'?'<b class="tagdot">לתייג</b>':''}${stOf(i)==='laundry'?'<b class="badge b-laundry">בכביסה</b>':stOf(i)==='lent'?`<b class="badge b-lent">אצל ${esc(i.lentTo||'?')}</b>`:''}<img src="${esc(src(i))}" alt="" loading="lazy"><span>${esc(i.name||i.category)}${stOf(i)==='lent'?`<small>הושאל ${esc(heDate(i.lentAt))}</small>`:(i.brand||i.place)?`<small>${esc([i.brand,i.place].filter(Boolean).join(' · '))}</small>`:''}</span></button>`).join('');
+  const gidx=c=>{const k=types.indexOf(c);return c==='לא ממוין'?1e4:k<0?9e3:k};
+  shown.sort((a,b)=>gidx(a.category)-gidx(b.category)||String(a.category).localeCompare(String(b.category))||b.created-a.created);
+  const cardHTML=i=>`<button class="card${stOf(i)!=='closet'?' away':''}${build.includes(i.id)?' picked':''}" data-id="${esc(i.id)}"><b class="chk" aria-hidden="true"></b>${i.category==='לא ממוין'?'<b class="tagdot">לתייג</b>':''}${stOf(i)==='laundry'?'<b class="badge b-laundry">בכביסה</b>':stOf(i)==='lent'?`<b class="badge b-lent">אצל ${esc(i.lentTo||'?')}</b>`:''}<img src="${esc(src(i))}" alt="" loading="lazy"><span>${esc(i.name||i.category)}${stOf(i)==='lent'?`<small>הושאל ${esc(heDate(i.lentAt))}</small>`:(i.brand||i.place)?`<small>${esc([i.brand,i.place].filter(Boolean).join(' · '))}</small>`:''}</span></button>`;
+  let gh='',lastCat=null;for(const it of shown){if(it.category!==lastCat){lastCat=it.category;const cnt=shown.filter(x=>x.category===lastCat).length;gh+=`<h3 class="ghead">${esc(lastCat)} <small>${cnt}</small></h3>`}gh+=cardHTML(it)}
+  $('#grid').innerHTML=gh;
   if(selMode)markSel();
   $('#empty').hidden=items.length>0;$('#seg').hidden=$('#cats').hidden=!items.length;
   if(items.length&&!shown.length)$('#grid').innerHTML=`<p class="mute">${sfilter==='laundry'?'אין כרגע בגדים בכביסה.':sfilter==='lent'?'אין בגדים מושאלים.':'אין כאן בגדים.'}</p>`;
