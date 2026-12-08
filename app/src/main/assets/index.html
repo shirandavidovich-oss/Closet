@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="closet-version" content="28">
+<meta name="closet-version" content="29">
 <title>הארון החכם</title>
 <link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
@@ -145,6 +145,18 @@ label.f{display:block;font-weight:700;margin:18px 0 8px}
 .acts{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}.acts .btn{flex:1}
 #toast{position:fixed;bottom:96px;inset-inline:16px;margin:auto;max-width:420px;background:var(--ink);color:var(--bg);padding:12px 16px;border-radius:14px;text-align:center;z-index:10;opacity:0;pointer-events:none;transition:opacity .25s}
 #toast.on{opacity:1}
+#mapedit{z-index:12}
+.mewall{display:flex;gap:8px;align-items:center;margin:16px 0 6px}.mewall input{font-weight:700}
+.mewall .ghost,.mcol .x{min-height:36px;padding:0 10px;font-size:13px}
+.map.me .mcol{min-height:300px}
+.map.me .cname{position:relative;margin-top:6px}
+.map.me .cname input{width:100%;min-height:32px;padding:2px 3px;font:700 12px Assistant,sans-serif;text-align:center;border-radius:8px;background:#f5e9d8;border:1px solid #b89b74}
+.map.me .x{position:absolute;top:-9px;inset-inline-end:-6px;width:22px;height:22px;min-height:0;padding:0;border-radius:50%;border:1px solid #b89b74;background:#fff;cursor:pointer;color:#7a5a3c;font-size:14px;line-height:1;z-index:1}
+.map.me .cell{touch-action:pan-y}
+.map.me .cell.on{background:var(--acc)!important;color:#fff}
+.map.me .cell.lift{opacity:.85;transform:scale(1.06);box-shadow:0 8px 20px rgb(0 0 0/.3);z-index:2}
+.me-add{border:1.5px dashed #9c7b55;background:rgb(255 255 255/.35);border-radius:6px;min-height:30px;cursor:pointer;font-weight:700;color:#5c4330}
+.me-addcol{border:1.5px dashed #9c7b55;background:rgb(255 255 255/.35);border-radius:8px;cursor:pointer;font-weight:700;color:#5c4330;padding:0;font-size:22px}
 .who{display:inline-flex;background:var(--bg);border-radius:999px;padding:3px;gap:2px;margin-top:8px;box-shadow:var(--sh)}
 .who button{border:0;background:none;border-radius:999px;min-height:36px;padding:0 16px;font-weight:700;cursor:pointer;color:var(--mute);font-size:14.5px}
 .who button[aria-pressed=true]{background:var(--plum);color:var(--bg)}
@@ -365,6 +377,11 @@ body.building main{padding-bottom:150px}
     <div class="grid2"><div><label class="f" for="name-her" style="margin-top:0">שם (הארון שלה)</label><input id="name-her" type="text" placeholder="שלה"></div><div><label class="f" for="name-him" style="margin-top:0">שם (הארון שלו)</label><input id="name-him" type="text" placeholder="שלו"></div></div>
   </div>
   <div class="box">
+    <h3>מפת הארון</h3>
+    <p class="mute" style="margin:0 0 10px;font-size:14.5px">בנייה ועריכה של הארון: חלקים, עמודות, מדפים, תלייה ומגירות. לחיצה ארוכה על תא וגרירה מזיזה אותו.</p>
+    <button id="openme" class="btn" style="width:100%">עריכת מפת הארון</button>
+  </div>
+  <div class="box">
     <h3>בזמן צילום</h3>
     <p class="mute" style="margin:0 0 10px;font-size:14.5px">אם בוחרים כאן מקום וסוג — כל בגד שמצלמים מעכשיו נרשם איתם אוטומטית. כשמסיימים מדף, כדאי להחזיר ל„לא צוין״.</p>
     <div class="here" style="margin:0">
@@ -473,6 +490,19 @@ body.building main{padding-bottom:150px}
   <div id="bthumbs"></div>
   <div class="acts2"><button id="bpreview" class="btn">הדמיה ואישור</button><button id="bclear" class="ghost">ניקוי</button></div>
 </div>
+<div id="mapedit" class="sheet" hidden><div>
+  <h3 style="font-size:22px">עריכת מפת הארון</h3>
+  <p class="mute" style="margin:4px 0 0;font-size:13.5px">לחיצה על תא — עריכה. לחיצה ארוכה וגרירה — הזזה למקום אחר, גם לעמודה אחרת. מספור המדפים והמגירות מתעדכן לבד, והבגדים עוברים איתם.</p>
+  <div id="mebox"></div>
+  <div id="mecell" class="box" hidden>
+    <h3 id="mec-title" style="margin-top:10px"></h3>
+    <label class="f">סוג</label><div id="mec-kind" class="chips"></div>
+    <label class="f">גובה</label><div id="mec-size" class="chips"></div>
+    <label class="f" for="mec-name">שם (ריק = מספור אוטומטי)</label><input id="mec-name" type="text" placeholder="למשל: מדף חולצות">
+    <div class="acts"><button id="mec-up" class="ghost">▲ למעלה</button><button id="mec-down" class="ghost">▼ למטה</button><button id="mec-del" class="ghost">מחיקה</button><button id="mec-close" class="ghost">סגירה</button></div>
+  </div>
+  <div class="acts"><button id="me-addwall" class="ghost">+ חלק חדש בארון</button><button id="me-reset" class="ghost">איפוס לברירת המחדל</button><button id="me-close" class="btn">סיום</button></div>
+</div></div>
 <div id="cal" class="sheet" hidden><div>
   <h3 style="font-size:22px">לוח הלוקים</h3>
   <div class="calnav"><button id="calprev" aria-label="חודש קודם">›</button><strong id="calmonth"></strong><button id="calnext" aria-label="חודש הבא">‹</button></div>
@@ -628,7 +658,7 @@ function applyWeather(){
 function show(v){view=v;document.querySelectorAll('main>section').forEach(s=>s.hidden=s.id!=='v-'+v);document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-current',b.dataset.v===v?'page':'false'));if(v==='set'){$('#key').value=pref('key');$('#city').value=pref('city');$('#autotag').checked=pref('autotag')!=='off';$('#shoepair').checked=pairOn();$('#setmsg').textContent='';renderTypes()}scrollTo(0,0)}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>show(b.dataset.v));
 $('#gear').onclick=()=>show('set');$('#closeset').onclick=()=>show('closet');
-window.goBack=()=>{if(!$('#cal').hidden){$('#cal').hidden=true;return true}if(!$('#figfull').hidden){closeFull();return true}if(!$('#bulk').hidden){$('#bulk').hidden=true;return true}if(selMode){exitSel();return true}if(!$('#tryon').hidden){$('#tryon').hidden=true;return true}if(!$('#viewer').hidden){closeViewer();return true}if(!$('#mapsheet').hidden){$('#mapsheet').hidden=true;return true}if(!$('#sheet').hidden){closeSheet();return true}if(view!=='closet'){show('closet');return true}return false};
+window.goBack=()=>{if(!$('#mapedit').hidden){$('#mapedit').hidden=true;return true}if(!$('#cal').hidden){$('#cal').hidden=true;return true}if(!$('#figfull').hidden){closeFull();return true}if(!$('#bulk').hidden){$('#bulk').hidden=true;return true}if(selMode){exitSel();return true}if(!$('#tryon').hidden){$('#tryon').hidden=true;return true}if(!$('#viewer').hidden){closeViewer();return true}if(!$('#mapsheet').hidden){$('#mapsheet').hidden=true;return true}if(!$('#sheet').hidden){closeSheet();return true}if(view!=='closet'){show('closet');return true}return false};
 
 function chips(el,list){el.innerHTML=list.map(x=>`<button type="button" class="chip" aria-pressed="false">${esc(x)}</button>`).join('');el.onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const on=b.getAttribute('aria-pressed')==='true';if(el.dataset.single)el.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-pressed','false'));b.setAttribute('aria-pressed',on?'false':'true')}}
 const picked=el=>[...el.querySelectorAll('.chip[aria-pressed=true]')].map(b=>b.textContent);
@@ -660,14 +690,86 @@ const HISMAP=[
  {wall:'הארון שלו',cols:[
   {name:'שורה 1',cells:[M('שורה 1','תלייה','hang',3.4),M('שורה 1','מדף 1','shelf',1),M('שורה 1','מדף 2','shelf',1),...rng(2).map(k=>M('שורה 1',`תחתונים ${k}`,'drawer',.6,`שורה 1 · מגירת תחתונים ${k}`)),...rng(2).map(k=>M('שורה 1',`נעליים ${k}`,'drawer',.6,`שורה 1 · מגירת נעליים ${k}`))]},
   {name:'שורה 2',cells:[...rng(6).map(k=>M('שורה 2',`מדף ${k}`,'shelf',.9)),M('שורה 2','נעליים','drawer',.8,'שורה 2 · מגירת נעליים')]}]}];
-const curMap=()=>isHim()?HISMAP:MAP;
+/* ---------- editable closet map (per user) ---------- */
+const KINDS={shelf:'מדף',hang:'תלייה',under:'מגירת תחתונים',drawer:'מגירה',shoe:'מגירת נעליים',shoerow:'שורת נעליים',loose:'תפזורת'};
+const KCSS={shelf:'shelf',hang:'hang',under:'drawer',drawer:'drawer',shoe:'drawer',shoerow:'shoe',loose:'loose'};
+const SIZES={s:['נמוך',.55],m:['רגיל',1],l:['גבוה',1.8],xl:['גבוה מאוד',3.4]};
+const KDEF={shelf:'m',hang:'xl',under:'s',drawer:'s',shoe:'s',shoerow:'s',loose:'l'};
+const uid=()=>Math.random().toString(36).slice(2,9);
+let mapdef=null;
+function autoNames(col){const cnt={},idx={};col.cells.forEach(c=>{if(!c.custom)cnt[c.kind]=(cnt[c.kind]||0)+1});
+  col.cells.forEach(c=>{if(c.custom)return;const k=c.kind,i=idx[k]=(idx[k]||0)+1,num=k==='shelf'||k==='shoerow'||cnt[k]>1;
+    const L={shelf:'מדף',hang:'תלייה',under:'תחתונים',drawer:'מגירה',shoe:'נעליים',shoerow:'',loose:'תפזורת'}[k],P={shelf:'מדף',hang:'תלייה',under:'מגירת תחתונים',drawer:'מגירה',shoe:'מגירת נעליים',shoerow:'שורה',loose:'תפזורת'}[k];
+    c.label=k==='shoerow'?String(i):num?`${L} ${i}`:L;c.place=`${col.name} · ${num?`${P} ${i}`:P}`})}
+function renumber(md){md.walls.forEach(w=>w.cols.forEach(autoNames))}
+function fromConst(Mc){return{walls:Mc.map(w=>({id:uid(),name:w.wall,cols:w.cols.map(c=>{
+  const col={id:uid(),name:c.name,cells:c.cells.map(x=>({id:uid(),kind:x.kind==='hang'?'hang':x.kind==='loose'?'loose':x.kind==='shoe'?'shoerow':x.kind==='drawer'?(/תחתונים/.test(x.label)?'under':/נעליים/.test(x.label)?'shoe':'drawer'):'shelf',size:x.g>=3?'xl':x.g>=1.4?'l':x.g>=.8?'m':'s',label:x.label,place:x.place}))};
+  const probe=JSON.parse(JSON.stringify(col));autoNames(probe);col.cells.forEach((cc,k)=>{if(probe.cells[k].place!==cc.place||probe.cells[k].label!==cc.label)cc.custom=true});return col})}))}}
+const defMap=()=>fromConst(isHim()?HISMAP:MAP);
+const curMap=()=>(mapdef||defMap()).walls.map(w=>({wall:w.name,cols:w.cols.map(c=>({name:c.name,cells:c.cells.map(x=>({place:x.place,label:x.label,kind:KCSS[x.kind]||'shelf',g:(SIZES[x.size]||SIZES.m)[1]}))}))}));
+/* ---------- closet editor ---------- */
+let meSel='',meDrag=null;
+const meFind=id=>{for(const w of mapdef.walls)for(const c of w.cols){const k=c.cells.findIndex(x=>x.id===id);if(k>=0)return{w,c,k,cell:c.cells[k]}}return null};
+function placeIndex(md){const m={};md.walls.forEach(w=>w.cols.forEach(c=>c.cells.forEach(x=>m[x.id]=x.place)));return m}
+async function commitMap(before){renumber(mapdef);const after=placeIndex(mapdef),ch={};for(const id in before)if(after[id]&&after[id]!==before[id])ch[before[id]]=after[id];
+  if(Object.keys(ch).length){for(const it of items)if(it.place&&ch[it.place])await put('items',{...it,place:ch[it.place]});if(ch[pref('place')])setPref('place',ch[pref('place')])}
+  await put('kv',mapdef,kvKey('mapdef'));if(Object.keys(ch).length)await reload();renderMapEdit();renderPlaces()}
+async function editMap(fn){const before=placeIndex(mapdef);fn();await commitMap(before)}
+function renderMapEdit(){const cnt={};items.forEach(i=>{if(i.place)cnt[i.place]=(cnt[i.place]||0)+1});
+  $('#mebox').innerHTML=mapdef.walls.map(w=>`<div class="mewall"><input type="text" data-wname="${w.id}" value="${esc(w.name)}" aria-label="שם החלק"><button class="ghost" data-delwall="${w.id}">מחיקת החלק</button></div>
+   <div class="map me" style="grid-auto-flow:row;grid-template-columns:repeat(${w.cols.length},minmax(0,1fr)) 30px">${w.cols.map(c=>`<div class="mcol" data-col="${c.id}"><div class="cname"><input type="text" data-cname="${c.id}" value="${esc(c.name)}" aria-label="שם העמודה"><button class="x" data-delcol="${c.id}" aria-label="מחיקת עמודה">×</button></div>
+     ${c.cells.map(x=>`<button class="cell ${KCSS[x.kind]}${x.id===meSel?' on':''}${meDrag&&meDrag.id===x.id?' lift':''}" style="flex:${(SIZES[x.size]||SIZES.m)[1]} 1 0" data-cell="${x.id}">${esc(x.label)}${cnt[x.place]?`<b class="n">${cnt[x.place]}</b>`:''}</button>`).join('')}
+     <button class="me-add" data-addcell="${c.id}">+ תא</button></div>`).join('')}<button class="me-addcol" data-addcol="${w.id}" aria-label="הוספת עמודה" title="הוספת עמודה">+</button></div>`).join('');
+  const f=meSel&&meFind(meSel);$('#mecell').hidden=!f;if(!f)return;const x=f.cell;
+  $('#mec-title').textContent=`${f.c.name} · ${x.label}`;
+  $('#mec-kind').innerHTML=Object.keys(KINDS).map(k=>`<button type="button" class="chip" data-mk="${k}" aria-pressed="${k===x.kind}">${KINDS[k]}</button>`).join('');
+  $('#mec-size').innerHTML=Object.keys(SIZES).map(k=>`<button type="button" class="chip" data-ms="${k}" aria-pressed="${k===(x.size||'m')}">${SIZES[k][0]}</button>`).join('');
+  if(document.activeElement!==$('#mec-name'))$('#mec-name').value=x.custom?x.label:'';const d=$('#mec-del');if(!d.dataset.arm)d.textContent=cnt[x.place]?`מחיקה (${cnt[x.place]} בגדים כאן)`:'מחיקה'}
+function openMapEdit(){if(!mapdef){mapdef=defMap();renumber(mapdef)}meSel='';renderMapEdit();$('#mapedit').hidden=false;$('#mapedit>div').scrollTop=0}
+$('#openme').onclick=openMapEdit;
+$('#me-close').onclick=()=>{$('#mapedit').hidden=true;meSel=''};
+$('#me-addwall').onclick=()=>editMap(()=>mapdef.walls.push({id:uid(),name:'חלק חדש',cols:[{id:uid(),name:'עמודה 1',cells:[{id:uid(),kind:'hang',size:'xl'},{id:uid(),kind:'shelf',size:'m'}]}]}));
+$('#me-reset').onclick=async e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='לאפס? לחיצה נוספת';return}b.dataset.arm='';b.textContent='איפוס לברירת המחדל';
+  mapdef=defMap();renumber(mapdef);meSel='';await put('kv',mapdef,kvKey('mapdef'));renderMapEdit();toast('המפה חזרה לברירת המחדל')};
+let meJust=0;
+$('#mebox').addEventListener('click',e=>{if(meDrag||Date.now()-meJust<400)return;
+  const add=e.target.closest('[data-addcell]');if(add){const nid=uid();meSel=nid;editMap(()=>{const c=meFind0(add.dataset.addcell);c.cells.push({id:nid,kind:'shelf',size:'m'})});return}
+  const ac=e.target.closest('[data-addcol]');if(ac){editMap(()=>{const w=mapdef.walls.find(x=>x.id===ac.dataset.addcol);w.cols.push({id:uid(),name:`שורה ${w.cols.length+1}`,cells:[{id:uid(),kind:'shelf',size:'m'}]})});return}
+  const dc=e.target.closest('[data-delcol]');if(dc){if(!dc.dataset.arm){dc.dataset.arm='1';dc.textContent='?';toast('לחיצה נוספת על ? מוחקת את העמודה');return}editMap(()=>mapdef.walls.forEach(w=>w.cols=w.cols.filter(c=>c.id!==dc.dataset.delcol)));return}
+  const dw=e.target.closest('[data-delwall]');if(dw){if(!dw.dataset.arm){dw.dataset.arm='1';dw.textContent='בטוח? לחיצה נוספת';return}editMap(()=>mapdef.walls=mapdef.walls.filter(w=>w.id!==dw.dataset.delwall));return}
+  const c=e.target.closest('[data-cell]');if(c){meSel=meSel===c.dataset.cell?'':c.dataset.cell;$('#mec-del').dataset.arm='';renderMapEdit();if(meSel)$('#mecell').scrollIntoView({block:'nearest',behavior:'smooth'})}});
+const meFind0=colId=>{for(const w of mapdef.walls){const c=w.cols.find(x=>x.id===colId);if(c)return c}};
+$('#mebox').addEventListener('change',e=>{const wn=e.target.closest('[data-wname]'),cn=e.target.closest('[data-cname]');
+  if(wn)editMap(()=>{mapdef.walls.find(w=>w.id===wn.dataset.wname).name=wn.value.trim().slice(0,30)||'חלק'});
+  if(cn)editMap(()=>{const c=meFind0(cn.dataset.cname),old=c.name,nw=cn.value.trim().slice(0,20)||old;c.name=nw;c.cells.forEach(x=>{if(x.custom&&x.place.startsWith(old+' · '))x.place=nw+x.place.slice(old.length)})})});
+$('#mec-kind').onclick=e=>{const b=e.target.closest('[data-mk]');if(b)editMap(()=>{const x=meFind(meSel).cell;x.kind=b.dataset.mk;x.size=KDEF[x.kind]})};
+$('#mec-size').onclick=e=>{const b=e.target.closest('[data-ms]');if(b)editMap(()=>{meFind(meSel).cell.size=b.dataset.ms})};
+$('#mec-name').onchange=e=>editMap(()=>{const f=meFind(meSel),v=e.target.value.trim().slice(0,30);if(v){f.cell.custom=true;f.cell.label=v;f.cell.place=`${f.c.name} · ${v}`}else{delete f.cell.custom}});
+const meMove=d=>editMap(()=>{const f=meFind(meSel),k2=f.k+d;if(k2<0||k2>=f.c.cells.length)return;const a=f.c.cells;[a[f.k],a[k2]]=[a[k2],a[f.k]]});
+$('#mec-up').onclick=()=>meMove(-1);$('#mec-down').onclick=()=>meMove(1);
+$('#mec-close').onclick=()=>{meSel='';renderMapEdit()};
+$('#mec-del').onclick=e=>{const b=e.currentTarget;if(!b.dataset.arm){b.dataset.arm='1';b.textContent='למחוק? לחיצה נוספת';return}b.dataset.arm='';editMap(()=>{const f=meFind(meSel);f.c.cells.splice(f.k,1);meSel=''})};
+// long-press and drag a cell to another spot (also into another column)
+const MEB=$('#mebox');let meT=null;
+MEB.addEventListener('pointerdown',e=>{const c=e.target.closest('[data-cell]');if(!c)return;const st={x:e.clientX,y:e.clientY,id:c.dataset.cell};meDrag=null;
+  meT=setTimeout(()=>{meDrag={id:st.id,moved:false,before:placeIndex(mapdef)};try{navigator.vibrate&&navigator.vibrate(25)}catch(x){}MEB.setPointerCapture(e.pointerId);renderMapEdit()},450);
+  MEB._st=st});
+MEB.addEventListener('pointermove',e=>{const st=MEB._st;if(!meDrag){if(st&&Math.abs(e.clientX-st.x)+Math.abs(e.clientY-st.y)>10){clearTimeout(meT);MEB._st=null}return}
+  const el=document.elementFromPoint(e.clientX,e.clientY);if(!el)return;const tc=el.closest('[data-cell]'),col=el.closest('[data-col]');const src=meFind(meDrag.id);if(!src)return;
+  if(tc&&tc.dataset.cell!==meDrag.id){const t=meFind(tc.dataset.cell),r=tc.getBoundingClientRect(),after=e.clientY>r.top+r.height/2;
+    src.c.cells.splice(src.k,1);const t2=meFind(tc.dataset.cell);t2.c.cells.splice(t2.k+(after?1:0),0,src.cell);meDrag.moved=true;renumber(mapdef);renderMapEdit()}
+  else if(!tc&&col&&col.dataset.col!==src.c.id){const c2=meFind0(col.dataset.col);src.c.cells.splice(src.k,1);c2.cells.push(src.cell);meDrag.moved=true;renumber(mapdef);renderMapEdit()}});
+const meEnd=async()=>{clearTimeout(meT);MEB._st=null;if(!meDrag)return;const d=meDrag;meJust=Date.now();meDrag=null;meSel=d.id;if(d.moved)await commitMap(d.before);else renderMapEdit()};
+MEB.addEventListener('pointerup',meEnd);MEB.addEventListener('pointercancel',meEnd);
+document.addEventListener('touchmove',e=>{if(meDrag)e.preventDefault()},{passive:false});
+MEB.addEventListener('contextmenu',e=>{if(e.target.closest('[data-cell]'))e.preventDefault()});
 const mapPlaces=()=>curMap().flatMap(w=>w.cols.flatMap(c=>c.cells.map(x=>x.place)));
 let mapMode='shoot',mapSel='',placeFilter='',shPlace='';
 function placeLabel(p){if(!p)return'לא צוין';const i=p.indexOf(' · ');return i>0?`${p.slice(i+3)}<small>${esc(p.slice(0,i))}</small>`:esc(p)}
 function renderMap(){
   const cnt={};items.forEach(i=>{if(i.place)cnt[i.place]=(cnt[i.place]||0)+1});
   $('#mapbox').innerHTML=curMap().map(w=>`<div class="wall">${esc(w.wall)}</div><div class="map">${w.cols.map(c=>`<div class="mcol"><h4>${esc(c.name)}</h4>${c.cells.map(x=>`<button class="cell ${x.kind}" style="flex:${x.g} 1 0" data-p="${esc(x.place)}" aria-pressed="${x.place===mapSel}" aria-label="${esc(x.place)}">${esc(x.label)}${cnt[x.place]?`<b class="n">${cnt[x.place]}</b>`:''}</button>`).join('')}</div>`).join('')}</div>`).join('');
-  const mp=mapPlaces(),extra=places.filter(p=>!mp.includes(p));
+  const mp=mapPlaces(),extra=[...new Set([...places,...items.map(i=>i.place).filter(Boolean)])].filter(p=>!mp.includes(p));
   $('#extra').innerHTML=extra.length?extra.map(p=>`<button class="chip" data-p="${esc(p)}" aria-pressed="${p===mapSel}">${esc(p)}${cnt[p]?` <small>${cnt[p]}</small>`:''}</button>`).join(''):'<span class="mute" style="font-size:14px">אפשר להוסיף כאן מקום שלא מופיע במפה.</span>';
 }
 function openMap(mode,sel){mapMode=mode;mapSel=sel||'';$('#map-title').textContent=mode==='filter'?'מה יש איפה?':mode==='item'?'איפה הבגד הזה?':'מאיפה מצלמים עכשיו?';$('#map-none').textContent=mode==='filter'?'כל הארון':'ללא מקום';renderMap();$('#mapsheet').hidden=false;$('#mapsheet>div').scrollTop=0}
@@ -691,6 +793,9 @@ $('#mapsheet').onclick=e=>{if(e.target.id==='mapsheet')$('#mapsheet').hidden=tru
 $('#npok').onclick=async()=>{const v=$('#np').value.trim().slice(0,40);if(!v)return;if(!places.includes(v)){places.push(v);await put('kv',places,'places')}$('#np').value='';pickPlace(v)};
 
 /* ---------- closet ---------- */
+/* closet order: shirts, then the other upper-body clothes, dresses, bottoms (incl. shorts and swimwear), shoes, accessories */
+function groupRank(c){if(!c||c==='לא ממוין')return 99;if(/בגד ים|ביקיני|שורט|ברמודה|בגדי ים/.test(c))return 4;const k=kindOf({category:c,name:''});
+  if(k.slot==='top'&&k.shape==='top')return 0;if(k.slot==='top'||k.slot==='layer')return 1;if(k.slot==='coat')return 2;if(k.slot==='dress')return 3;if(k.slot==='bottom')return 4;if(k.slot==='shoes')return 5;if(String(k.slot).startsWith('acc'))return 6;return 7}
 function renderCloset(){
   const sc={closet:0,laundry:0,lent:0};items.forEach(i=>sc[stOf(i)]++);
   $('#seg').innerHTML=Object.keys(ST).map(k=>`<button data-s="${k}" aria-pressed="${k===sfilter}">${k==='closet'?'בארון':k==='laundry'?'בכביסה':'מושאלים'} ${sc[k]}</button>`).join('');
@@ -699,11 +804,11 @@ function renderCloset(){
   $('#pf').hidden=!placeFilter;$('#pf').textContent=placeFilter?`${placeFilter} ✕`:'';
   const n={};pool.forEach(i=>n[i.category]=(n[i.category]||0)+1);
   $('#status').textContent=(items.length?`${items.length} פריטים${sc.laundry?` · ${sc.laundry} בכביסה`:''}`:'מתחילים לצלם')+(pref('key')?'':' · להצעות צריך מפתח בהגדרות');
-  const cats=['הכל',...types.filter(c=>n[c]),...Object.keys(n).filter(c=>!types.includes(c)&&c!=='לא ממוין'),...(n['לא ממוין']?['לא ממוין']:[])];
+  const cats=['הכל',...Object.keys(n).sort((a,b)=>(groupRank(a)-groupRank(b))||((types.indexOf(a)+1||999)-(types.indexOf(b)+1||999)))];
   if(!cats.includes(filter))filter='הכל';
   $('#cats').innerHTML=cats.map(c=>`<button class="chip" aria-pressed="${c===filter}" data-c="${esc(c)}">${esc(c)}${c!=='הכל'?` <small>${n[c]}</small>`:''}</button>`).join('');
   const shown=filter==='הכל'?pool:pool.filter(i=>i.category===filter);
-  const gidx=c=>{const k=types.indexOf(c);return c==='לא ממוין'?1e4:k<0?9e3:k};
+  const gidx=c=>{const k=types.indexOf(c);return groupRank(c)*1e4+(k<0?9e3:k)};
   shown.sort((a,b)=>gidx(a.category)-gidx(b.category)||String(a.category).localeCompare(String(b.category))||b.created-a.created);
   const cardHTML=i=>`<button class="card${stOf(i)!=='closet'?' away':''}${build.includes(i.id)?' picked':''}" data-id="${esc(i.id)}"><b class="chk" aria-hidden="true"></b>${i.category==='לא ממוין'?'<b class="tagdot">לתייג</b>':''}${stOf(i)==='laundry'?'<b class="badge b-laundry">בכביסה</b>':stOf(i)==='lent'?`<b class="badge b-lent">אצל ${esc(i.lentTo||'?')}</b>`:''}<img src="${esc(src(i))}" alt="" loading="lazy"><span>${esc(i.name||i.category)}${stOf(i)==='lent'?`<small>הושאל ${esc(heDate(i.lentAt))}</small>`:(i.brand||i.place)?`<small>${esc([i.brand,i.place].filter(Boolean).join(' · '))}</small>`:''}</span></button>`;
   let gh='',lastCat=null;for(const it of shown){if(it.category!==lastCat){lastCat=it.category;const cnt=shown.filter(x=>x.category===lastCat).length;gh+=`<h3 class="ghead">${esc(lastCat)} <small>${cnt}</small></h3>`}gh+=cardHTML(it)}
@@ -1007,7 +1112,7 @@ function kindOf(i){const t=(i.category||'')+' '+(i.name||'');
   if(/ז׳קט|ג׳קט|בלייזר/.test(t))return{slot:'coat',shape:'jacket'};
   if(/שמל|אוברול/.test(t))return{slot:'dress',shape:'dress'};
   if(/חצאי/.test(t))return{slot:'bottom',shape:'skirt'};
-  if(/מכנס|ג׳ינס|טייץ|שורט|ברמודה|לגינס/.test(t))return{slot:'bottom',shape:'pants'};
+  if(/מכנס|ג׳ינס|טייץ|שורט|ברמודה|לגינס|בגד ים|ביקיני/.test(t))return{slot:'bottom',shape:'pants'};
   if(/קרדיגן/.test(t))return{slot:'layer',shape:'cardigan'};
   if(/מכופתר/.test(t))return{slot:'top',shape:'shirt'};
   if(/סוודר עבה/.test(t))return{slot:'top',shape:'chunky'};
@@ -1333,6 +1438,7 @@ $('#updgo').onclick=()=>{try{Native.reload()}catch(e){location.reload()}};
 async function switchWho(w){if(w===WHO())return;setPref('who',w);if(selMode)exitSel();build=[];buildDate='';filter='הכל';placeFilter='';sfilter='closet';lastOut=[];$('#results').innerHTML='';
   for(const k of Object.keys(outfits))delete outfits[k];try{Object.assign(outfits,await kv(kvKey('outfits'))||{})}catch(e){}
   try{plan=await kv(kvKey('plan'))||null}catch(e){plan=null}
+  try{mapdef=await kv(kvKey('mapdef'))||null}catch(e){mapdef=null}
   renderWho();applyWording();show('closet');await reload();renderDays();renderPlaces();toast(`הארון ${whoName(w)}`)}
 document.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>switchWho(b.dataset.who));
 ['her','him'].forEach(w=>{const e=$('#name-'+w);e.value=pref('name-'+w);e.oninput=()=>{setPref('name-'+w,e.value.trim().slice(0,20));renderWho()}});
@@ -1342,6 +1448,7 @@ document.querySelectorAll('[data-who]').forEach(b=>b.onclick=()=>switchWho(b.dat
   try{const t=await kv('types');if(Array.isArray(t)&&t.length){types=t;if(!pref('mig-slippers')&&!types.includes('נעלי בית')){const k=types.indexOf('נעליים');types.splice(k<0?types.length:k+1,0,'נעלי בית');await put('kv',types,'types')}}}catch(e){}
   setPref('mig-slippers','1');
   try{places=await kv('places')||[]}catch(e){}
+  try{mapdef=await kv(kvKey('mapdef'))||null}catch(e){}
   renderPlaces();renderPre();
   renderWho();applyWording();
   try{Object.assign(outfits,await kv(kvKey('outfits'))||{})}catch(e){}
